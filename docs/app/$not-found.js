@@ -28,7 +28,7 @@ export const metadata: Metadata = {
 
 export default component NotFound() {
   return (
-    <section className="not-found seam" id="content">
+    <section className="not-found" id="content">
       <Eyebrow>Not found</Eyebrow>
       <h1>There is no page here.</h1>
       <Lede>

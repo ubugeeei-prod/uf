@@ -306,12 +306,12 @@ describe("the manual's navigation", () => {
   });
 
   it("does not animate the document scroll", () => {
-    const css = fs.readFileSync(path.join(REPO, "docs/app/_design/seam.css"), "utf8");
+    const css = fs.readFileSync(path.join(REPO, "docs/app/_design/site.css"), "utf8");
     expect(css.includes("scroll-behavior: smooth")).toBe(false);
   });
 
   it("shows a label in the case it is written", () => {
-    const css = fs.readFileSync(path.join(REPO, "docs/app/_design/seam.css"), "utf8");
+    const css = fs.readFileSync(path.join(REPO, "docs/app/_design/site.css"), "utf8");
     expect(css.includes("text-transform: uppercase")).toBe(false);
   });
 });

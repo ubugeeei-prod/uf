@@ -12,7 +12,7 @@ import { Suspense } from "@uniflowed/react";
 import { Link, useRoute } from "@uniflowed/router";
 import type { Metadata } from "@uniflowed/router";
 
-import "./_design/seam.css";
+import "./_design/site.css";
 import { SearchDialog } from "./_design/search-dialog.js";
 import { themeBootstrap } from "./_design/theme-static.js";
 import { ThemeToggle } from "./_design/theme.js";

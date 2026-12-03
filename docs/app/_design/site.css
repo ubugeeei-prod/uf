@@ -1,0 +1,2054 @@
+/*
+ * The uf documentation system.
+ *
+ * Tiles of glass over a quiet field of colour. Every region of a page — the
+ * masthead, the sidebar, the article, the outline, a goal, a section of the
+ * manual — is one tile, and the space between tiles is what separates them.
+ * There are no rules between rows, no accent stripes down the side of a
+ * block, no numbered badges and no drawn ornaments: if two things need to be
+ * told apart, they are two tiles, or one is tinted.
+ *
+ * Two depths, and only two:
+ *
+ *   - a *glass* tile sits on the page's field: translucent, blurred, with a
+ *     lit top edge (`--doc-glass`, `--doc-edge`);
+ *   - an *inset* tile sits inside a glass one: a flat tint, no blur, no
+ *     shadow (`--doc-inset`). Glass inside glass only muddies the blur.
+ *
+ * The palette is mineral rather than electric: a stone ground, near-black
+ * ink, one jade accent for what can be acted on, and three soft fields —
+ * jade, citron, sky — behind everything for the glass to pick up. Status
+ * colours are a green, an amber and a brick red, each always beside a word.
+ * Violet, indigo and magenta are left out on purpose.
+ *
+ * Light and dark are the same declarations: every colour is a `light-dark()`
+ * pair, and `color-scheme` on the root picks one. `data-theme` (written by
+ * `theme.js` before first paint) pins the scheme; without it the system
+ * decides.
+ *
+ * Fonts come from `brand/tokens.css` (`--uf-font-*`); everything else this
+ * site needs is declared here under `--doc-*`.
+ */
+
+:root {
+  color-scheme: light dark;
+
+  /* The ground, and the fields of colour that sit on it. */
+  --doc-canvas: light-dark(#e7eae5, #0a0e0d);
+  --doc-field-jade: light-dark(#a9d8c4, #0e4537);
+  --doc-field-citron: light-dark(#ece3a2, #3d3a12);
+  --doc-field-sky: light-dark(#b7d2e6, #0f2f45);
+
+  /* Ink. */
+  --doc-ink: light-dark(#111513, #e6ece8);
+  --doc-ink-muted: light-dark(#454d48, #a3aea8);
+  --doc-ink-faint: light-dark(#5f6862, #7f8a84);
+
+  /* The one accent: links, the current page, the primary action. */
+  --doc-accent: light-dark(#086b57, #6fd8b8);
+  --doc-accent-soft: light-dark(rgb(8 107 87 / 0.11), rgb(111 216 184 / 0.13));
+  --doc-on-accent: light-dark(#ffffff, #06231c);
+
+  /* Status, always beside a word. */
+  --doc-good: light-dark(#17703f, #6fd29a);
+  --doc-good-soft: light-dark(rgb(23 112 63 / 0.11), rgb(111 210 154 / 0.13));
+  --doc-warn: light-dark(#7c5300, #e6b75a);
+  --doc-warn-soft: light-dark(rgb(176 124 0 / 0.13), rgb(230 183 90 / 0.13));
+  --doc-bad: light-dark(#a8261b, #f0907f);
+
+  /* Surfaces. */
+  --doc-glass: light-dark(rgb(255 255 255 / 0.56), rgb(22 29 27 / 0.58));
+  --doc-glass-strong: light-dark(rgb(250 251 249 / 0.86), rgb(20 26 24 / 0.9));
+  --doc-edge: light-dark(rgb(255 255 255 / 0.85), rgb(255 255 255 / 0.07));
+  --doc-outline: light-dark(rgb(17 21 19 / 0.07), rgb(255 255 255 / 0.06));
+  --doc-inset: light-dark(rgb(17 21 19 / 0.045), rgb(255 255 255 / 0.045));
+  --doc-inset-hover: light-dark(rgb(17 21 19 / 0.075), rgb(255 255 255 / 0.08));
+  --doc-line: light-dark(rgb(17 21 19 / 0.08), rgb(255 255 255 / 0.07));
+  --doc-code-ground: light-dark(rgb(17 21 19 / 0.045), rgb(0 0 0 / 0.28));
+  --doc-selection: light-dark(rgb(8 107 87 / 0.2), rgb(111 216 184 / 0.25));
+  --doc-shadow: light-dark(0 1px 1px rgb(17 21 19 / 0.03), 0 1px 1px rgb(0 0 0 / 0.2));
+  --doc-lift: light-dark(rgb(30 45 38 / 0.14), rgb(0 0 0 / 0.45));
+
+  --doc-blur: blur(22px) saturate(1.5);
+  --doc-radius: 20px;
+  --doc-radius-inner: 14px;
+  --doc-radius-small: 9px;
+  --doc-gap: 1rem;
+  --doc-pad: clamp(1.25rem, 2.6vw, 2.25rem);
+
+  /* The measure a paragraph is set to. Wider than this and the eye loses
+     the line; narrower and code samples wrap for no reason. */
+  --doc-measure: 68ch;
+  --doc-gutter: clamp(0.75rem, 2.4vw, 1.75rem);
+  /* Where a sticky tile below the masthead comes to rest. */
+  --doc-below-head: 5.25rem;
+}
+
+:root[data-theme="light"] {
+  color-scheme: light;
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  background: var(--doc-canvas);
+  color: var(--doc-ink);
+  font-family: var(--uf-font-body);
+  font-size: 17px;
+  line-height: 1.7;
+  -webkit-text-size-adjust: 100%;
+  text-rendering: optimizeLegibility;
+}
+
+body {
+  margin: 0;
+  min-width: 320px;
+}
+
+/* The field behind the glass. Fixed, so the tiles move over it as the page
+   scrolls and the blur has something to change against. Three soft areas of
+   colour, nothing drawn. */
+body::before {
+  background:
+    radial-gradient(60vmax 46vmax at 6% -6%, var(--doc-field-jade), transparent 70%),
+    radial-gradient(52vmax 42vmax at 104% 28%, var(--doc-field-sky), transparent 72%),
+    radial-gradient(58vmax 40vmax at 38% 108%, var(--doc-field-citron), transparent 70%);
+  content: "";
+  inset: 0;
+  pointer-events: none;
+  position: fixed;
+  z-index: -1;
+}
+
+::selection {
+  background: var(--doc-selection);
+}
+
+/* ------------------------------------------------------------------ *
+ * The two depths
+ * ------------------------------------------------------------------ */
+
+.masthead,
+.manual-nav,
+.prose,
+.outline,
+.home .tile,
+.home .goal,
+.home .paths > div,
+.not-found {
+  -webkit-backdrop-filter: var(--doc-blur);
+  backdrop-filter: var(--doc-blur);
+  background: var(--doc-glass);
+  border: 1px solid var(--doc-outline);
+  border-radius: var(--doc-radius);
+  box-shadow:
+    inset 0 1px 0 var(--doc-edge),
+    var(--doc-shadow),
+    0 18px 40px -28px var(--doc-lift);
+}
+
+/* Without a blur the glass would be a pale film over a coloured field; a
+   browser that cannot blur gets a surface it can read on. */
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  :root {
+    --doc-glass: var(--doc-glass-strong);
+  }
+}
+
+/* ------------------------------------------------------------------ *
+ * Typography
+ * ------------------------------------------------------------------ */
+
+h1,
+h2,
+h3,
+h4 {
+  font-family: var(--uf-font-display);
+  font-weight: 650;
+  letter-spacing: -0.021em;
+  line-height: 1.2;
+  margin: 0;
+  text-wrap: balance;
+}
+
+h1 {
+  font-size: clamp(2rem, 1.4rem + 2.2vw, 2.9rem);
+  letter-spacing: -0.032em;
+}
+
+/* A heading owns the space under it. Leaving that to the next element's own
+   margin gave a section heading the same gap as an ordinary paragraph break,
+   which read as though the heading belonged to the text above it. */
+h2 {
+  font-size: 1.5rem;
+  margin-block: 3.2rem 1.1rem;
+}
+
+h3 {
+  font-size: 1.15rem;
+  margin-block: 2.4rem 0.8rem;
+}
+
+h4 {
+  font-size: 1rem;
+  margin-block: 2rem 0.6rem;
+}
+
+/* A heading reached by a link comes to rest below the masthead, not under it. */
+[id] {
+  scroll-margin-top: var(--doc-below-head);
+}
+
+/* The first element after a heading has no margin of its own to add: the
+   heading has already set the distance. */
+:is(h2, h3, h4) + :is(p, ul, ol, pre, table, blockquote, .command, .terminal) {
+  margin-top: 0;
+}
+
+p,
+ul,
+ol,
+blockquote,
+table,
+pre {
+  margin: 1.1em 0;
+}
+
+a {
+  color: var(--doc-accent);
+  text-decoration-color: color-mix(in srgb, var(--doc-accent) 35%, transparent);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.2em;
+}
+
+a:hover {
+  text-decoration-color: currentColor;
+}
+
+strong {
+  font-weight: 640;
+}
+
+/* The section a page belongs to, above its title: the manual's running head,
+   in words, in the accent. */
+.eyebrow {
+  color: var(--doc-accent);
+  font-size: 0.82rem;
+  font-weight: 620;
+  letter-spacing: 0.005em;
+  margin: 0 0 0.6rem;
+}
+
+/* The one paragraph under a title that says what the page is for. */
+.lede {
+  color: var(--doc-ink-muted);
+  font-size: 1.16rem;
+  line-height: 1.55;
+  margin-top: 1rem;
+  max-width: 56ch;
+}
+
+.lede > p {
+  margin: 0;
+}
+
+/* ------------------------------------------------------------------ *
+ * Page frame
+ * ------------------------------------------------------------------ */
+
+.shell {
+  margin: 0 auto;
+  max-width: 84rem;
+  padding: 0 var(--doc-gutter);
+}
+
+/* The masthead floats over the page as a tile of its own. */
+.masthead {
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem 1.25rem;
+  justify-content: space-between;
+  margin-top: 0.75rem;
+  padding: 0.55rem 0.6rem 0.55rem 1.1rem;
+  position: sticky;
+  top: 0.75rem;
+  z-index: 20;
+}
+
+.masthead-brand {
+  align-items: center;
+  color: inherit;
+  display: inline-flex;
+  font-family: var(--uf-font-display);
+  font-size: 1.05rem;
+  font-weight: 680;
+  gap: 0.55rem;
+  letter-spacing: -0.02em;
+  text-decoration: none;
+}
+
+.masthead-brand img {
+  display: block;
+  height: 22px;
+  width: 22px;
+}
+
+.masthead-brand .version {
+  background: var(--doc-inset);
+  border-radius: 999px;
+  color: var(--doc-ink-muted);
+  font-family: var(--uf-font-mono);
+  font-size: 0.68rem;
+  font-weight: 500;
+  letter-spacing: 0;
+  padding: 0.12rem 0.5rem;
+}
+
+.masthead-nav {
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  font-size: 0.92rem;
+  gap: 0.25rem;
+}
+
+.masthead-nav a {
+  border-radius: 999px;
+  color: var(--doc-ink-muted);
+  padding: 0.32rem 0.8rem;
+  text-decoration: none;
+}
+
+.masthead-nav a:hover {
+  background: var(--doc-inset);
+  color: var(--doc-ink);
+}
+
+.masthead-nav a[aria-current="page"] {
+  background: var(--doc-accent-soft);
+  color: var(--doc-accent);
+  font-weight: 600;
+}
+
+.colophon {
+  color: var(--doc-ink-faint);
+  display: flex;
+  flex-wrap: wrap;
+  font-size: 0.85rem;
+  gap: 0.5rem 1.25rem;
+  justify-content: space-between;
+  margin-top: 3rem;
+  padding: 0 0.5rem 2.5rem;
+}
+
+.colophon a {
+  color: inherit;
+}
+
+/* The skip link is visible the moment it is focused and nowhere else. */
+.skip {
+  background: var(--doc-glass-strong);
+  border-radius: var(--doc-radius-small);
+  clip-path: inset(50%);
+  height: 1px;
+  left: 0.75rem;
+  overflow: hidden;
+  padding: 0.5rem 0.9rem;
+  position: absolute;
+  top: 0.75rem;
+  white-space: nowrap;
+  width: 1px;
+  z-index: 30;
+}
+
+.skip:focus-visible {
+  clip-path: none;
+  height: auto;
+  width: auto;
+}
+
+:focus-visible {
+  outline: 2px solid var(--doc-accent);
+  outline-offset: 3px;
+}
+
+.visually-hidden {
+  clip-path: inset(50%);
+  height: 1px;
+  overflow: hidden;
+  position: absolute;
+  white-space: nowrap;
+  width: 1px;
+}
+
+/* ------------------------------------------------------------------ *
+ * The manual: sidebar, article, outline — three tiles
+ * ------------------------------------------------------------------ */
+
+.manual {
+  display: grid;
+  gap: var(--doc-gap);
+  grid-template-columns: minmax(0, 1fr);
+  padding-top: var(--doc-gap);
+}
+
+@media (min-width: 60rem) {
+  .manual {
+    grid-template-columns: 15.5rem minmax(0, 1fr);
+  }
+
+  /* The sidebar is second in the document and first on screen. */
+  .manual-nav {
+    grid-column: 1;
+    grid-row: 1;
+  }
+
+  .manual > .prose {
+    grid-column: 2;
+    grid-row: 1;
+  }
+}
+
+.manual-nav {
+  font-size: 0.92rem;
+  padding: 0.6rem;
+}
+
+.manual-nav-title {
+  font-size: 1.05rem;
+  margin: 0.5rem 0.6rem 0.75rem;
+}
+
+@media (min-width: 60rem) {
+  /* On a wide screen the sidebar is the navigation and needs no title; the
+     section headings inside it already say what it is. */
+  .manual-nav-title {
+    clip-path: inset(50%);
+    height: 1px;
+    margin: 0;
+    overflow: hidden;
+    position: absolute;
+    white-space: nowrap;
+    width: 1px;
+  }
+
+  /* The sidebar is a tile of its own at this width: its list scrolls inside
+     it and the count of what is below stays pinned under the list. */
+  .manual-nav {
+    align-self: start;
+    display: flex;
+    flex-direction: column;
+    /* Short enough that the bottom edge — and the count that sits on it — is
+       on screen before the page has scrolled, while the masthead is still
+       above the sidebar, not only once the sidebar has stuck. */
+    max-height: calc(100vh - var(--doc-below-head) - 1.25rem);
+    position: sticky;
+    top: var(--doc-below-head);
+  }
+
+  .manual-nav-list {
+    border-radius: var(--doc-radius-inner);
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: thin;
+  }
+}
+
+.manual-nav-section {
+  margin: 0;
+}
+
+.manual-nav-section + .manual-nav-section {
+  margin-top: 0.1rem;
+}
+
+/* A section heading: the section's name, how many pages are in it, and a
+   chevron that says it opens. The whole row is the control. */
+.manual-nav summary {
+  align-items: center;
+  border-radius: var(--doc-radius-small);
+  cursor: pointer;
+  display: flex;
+  gap: 0.5rem;
+  list-style: none;
+  padding: 0.42rem 0.6rem;
+}
+
+.manual-nav summary::-webkit-details-marker {
+  display: none;
+}
+
+.manual-nav summary:hover {
+  background: var(--doc-inset);
+}
+
+.manual-nav summary::after {
+  border-bottom: 1.5px solid currentColor;
+  border-right: 1.5px solid currentColor;
+  color: var(--doc-ink-faint);
+  content: "";
+  flex: none;
+  height: 0.36rem;
+  margin: 0 0.15rem 0.15rem 0;
+  transform: rotate(-45deg);
+  width: 0.36rem;
+}
+
+.manual-nav details[open] > summary::after {
+  margin-bottom: 0.3rem;
+  transform: rotate(45deg);
+}
+
+/* The open section's heading stays at the top of the list while its pages
+   scroll under it, so a reader halfway down a twenty-page section still sees
+   which section it is. */
+.manual-nav details[open] > summary {
+  -webkit-backdrop-filter: blur(14px);
+  backdrop-filter: blur(14px);
+  background: var(--doc-glass-strong);
+  position: sticky;
+  top: 0;
+  z-index: 1;
+}
+
+.manual-nav summary:focus-visible {
+  outline-offset: -2px;
+}
+
+.manual-nav summary h2 {
+  color: var(--doc-ink-muted);
+  flex: 1;
+  font-family: var(--uf-font-body);
+  font-size: 0.84rem;
+  font-weight: 600;
+  letter-spacing: 0;
+  margin: 0;
+}
+
+.manual-nav summary:hover h2,
+.manual-nav details[open] > summary h2 {
+  color: var(--doc-ink);
+}
+
+.manual-nav-count {
+  color: var(--doc-ink-faint);
+  font-size: 0.75rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.manual-nav ul {
+  list-style: none;
+  margin: 0.1rem 0 0.6rem;
+  padding: 0;
+}
+
+.manual-nav li {
+  margin: 0;
+}
+
+.manual-nav a {
+  border-radius: var(--doc-radius-small);
+  color: var(--doc-ink-muted);
+  display: block;
+  line-height: 1.4;
+  padding: 0.36rem 0.6rem 0.36rem 1rem;
+  text-decoration: none;
+}
+
+.manual-nav a:hover {
+  background: var(--doc-inset);
+  color: var(--doc-ink);
+}
+
+.manual-nav a[aria-current="page"] {
+  background: var(--doc-accent-soft);
+  color: var(--doc-accent);
+  font-weight: 600;
+}
+
+/* What is below the fold, said in words rather than faded into: a count,
+   and a button that scrolls to it. */
+.manual-nav-more {
+  background: var(--doc-inset);
+  border: 0;
+  border-radius: var(--doc-radius-small);
+  color: var(--doc-ink-muted);
+  cursor: pointer;
+  flex: none;
+  font: inherit;
+  font-size: 0.78rem;
+  margin-top: 0.5rem;
+  padding: 0.45rem 0.6rem;
+  text-align: left;
+}
+
+.manual-nav-more:hover {
+  background: var(--doc-inset-hover);
+  color: var(--doc-ink);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .manual-nav summary::after {
+    transition: transform 120ms ease-out;
+  }
+
+  .manual-nav a,
+  .manual-nav summary,
+  .manual-nav summary h2,
+  .manual-nav-more,
+  .masthead-nav a,
+  .outline a {
+    transition-duration: 120ms;
+    transition-property: color, background-color;
+    transition-timing-function: ease-out;
+  }
+}
+
+/* On this page. The right rail at a width with room for three tiles, and not
+   shown below it: on a phone the sidebar already follows the article, and a
+   second list of links under it would be the same kind of thing twice. */
+.outline {
+  display: none;
+  font-size: 0.84rem;
+  line-height: 1.4;
+}
+
+@media (min-width: 84rem) {
+  .manual {
+    grid-template-columns: 15.5rem minmax(0, 1fr) 13.5rem;
+  }
+
+  .outline:not([hidden]) {
+    align-self: start;
+    display: block;
+    grid-column: 3;
+    grid-row: 1;
+    max-height: calc(100vh - var(--doc-below-head) - 1.25rem);
+    overflow-y: auto;
+    padding: 1rem 0.6rem;
+    position: sticky;
+    scrollbar-width: thin;
+    top: var(--doc-below-head);
+  }
+}
+
+.outline h2 {
+  color: var(--doc-ink);
+  font-family: var(--uf-font-body);
+  font-size: 0.84rem;
+  font-weight: 600;
+  letter-spacing: 0;
+  margin: 0 0.6rem 0.5rem;
+}
+
+.outline ol {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.outline li {
+  margin: 0;
+}
+
+.outline a {
+  border-radius: var(--doc-radius-small);
+  color: var(--doc-ink-muted);
+  display: block;
+  padding: 0.3rem 0.6rem;
+  text-decoration: none;
+}
+
+.outline .depth-3 a {
+  padding-left: 1.35rem;
+}
+
+.outline a:hover {
+  background: var(--doc-inset);
+  color: var(--doc-ink);
+}
+
+.outline a[aria-current="location"] {
+  background: var(--doc-accent-soft);
+  color: var(--doc-accent);
+}
+
+/* ------------------------------------------------------------------ *
+ * Search
+ * ------------------------------------------------------------------ */
+
+/* The button reads as a field, because that is what it opens. */
+.search-button {
+  align-items: center;
+  background: var(--doc-inset);
+  border: 1px solid var(--doc-line);
+  border-radius: 999px;
+  color: var(--doc-ink-muted);
+  cursor: pointer;
+  display: inline-flex;
+  font: inherit;
+  font-size: 0.9rem;
+  gap: 2.4rem;
+  margin-left: auto;
+  padding: 0.28rem 0.35rem 0.28rem 0.95rem;
+}
+
+.search-button:hover {
+  background: var(--doc-inset-hover);
+  color: var(--doc-ink);
+}
+
+kbd {
+  background: var(--doc-glass-strong);
+  border: 1px solid var(--doc-line);
+  border-radius: 6px;
+  color: var(--doc-ink-muted);
+  font-family: var(--uf-font-mono);
+  font-size: 0.72rem;
+  line-height: 1;
+  padding: 0.2rem 0.45rem;
+}
+
+.search-button kbd {
+  border-radius: 999px;
+}
+
+.search {
+  -webkit-backdrop-filter: var(--doc-blur);
+  backdrop-filter: var(--doc-blur);
+  background: var(--doc-glass-strong);
+  border: 1px solid var(--doc-outline);
+  border-radius: var(--doc-radius);
+  box-shadow:
+    inset 0 1px 0 var(--doc-edge),
+    0 30px 80px -30px var(--doc-lift);
+  color: var(--doc-ink);
+  margin: 12vh auto auto;
+  max-height: 76vh;
+  padding: 0;
+  width: min(42rem, calc(100vw - 2rem));
+}
+
+.search::backdrop {
+  -webkit-backdrop-filter: blur(6px);
+  backdrop-filter: blur(6px);
+  background: light-dark(rgb(30 40 35 / 0.18), rgb(0 0 0 / 0.45));
+}
+
+.search-panel {
+  display: flex;
+  flex-direction: column;
+  max-height: 76vh;
+}
+
+.search-field {
+  align-items: center;
+  background: var(--doc-inset);
+  border-radius: var(--doc-radius-inner);
+  display: flex;
+  gap: 0.75rem;
+  margin: 0.6rem;
+  padding: 0.15rem 0.5rem 0.15rem 1rem;
+}
+
+.search-field input {
+  background: none;
+  border: 0;
+  color: inherit;
+  flex: 1;
+  font: inherit;
+  font-size: 1.05rem;
+  min-width: 0;
+  padding: 0.6rem 0;
+}
+
+.search-field input:focus {
+  outline: none;
+}
+
+.search-field input::-webkit-search-cancel-button {
+  display: none;
+}
+
+.search-close {
+  background: var(--doc-glass-strong);
+  border: 1px solid var(--doc-line);
+  border-radius: 6px;
+  color: var(--doc-ink-muted);
+  cursor: pointer;
+  font-family: var(--uf-font-mono);
+  font-size: 0.72rem;
+  padding: 0.2rem 0.45rem;
+}
+
+.search-results {
+  overflow-y: auto;
+  padding: 0 0.6rem;
+}
+
+.search-results a {
+  border-radius: var(--doc-radius-inner);
+  color: inherit;
+  display: grid;
+  gap: 0.1rem;
+  padding: 0.6rem 0.9rem 0.65rem;
+  text-decoration: none;
+}
+
+.search-results [aria-selected="true"] a {
+  background: var(--doc-accent-soft);
+}
+
+.search-results [aria-selected="true"] .search-title {
+  color: var(--doc-accent);
+}
+
+.search-where {
+  color: var(--doc-ink-faint);
+  font-size: 0.74rem;
+}
+
+.search-title {
+  font-family: var(--uf-font-display);
+  font-weight: 620;
+}
+
+.search-excerpt {
+  color: var(--doc-ink-muted);
+  font-size: 0.85rem;
+  line-height: 1.5;
+}
+
+.search mark {
+  background: var(--doc-selection);
+  border-radius: 3px;
+  color: inherit;
+}
+
+.search-status {
+  color: var(--doc-ink-faint);
+  font-size: 0.8rem;
+  margin: 0;
+  padding: 0.6rem 1.5rem 0.8rem;
+}
+
+/* ------------------------------------------------------------------ *
+ * Prose: the article tile
+ * ------------------------------------------------------------------ */
+
+.prose {
+  min-width: 0;
+  padding: var(--doc-pad);
+}
+
+/* The article tile fills its column; the measure applies to what is inside
+   it. The tiles and tables a page holds may use the tile's full width. */
+.prose > * {
+  max-width: var(--doc-measure);
+}
+
+.prose > :is(.lead-links, .section-contents, .goals, .page-turn, .registry-example) {
+  max-width: none;
+}
+
+.prose > table {
+  max-width: 100%;
+}
+
+.prose > :first-child {
+  margin-top: 0;
+}
+
+.prose li {
+  margin: 0.35em 0;
+}
+
+.prose ul,
+.prose ol {
+  padding-left: 1.35rem;
+}
+
+.prose li::marker {
+  color: var(--doc-ink-faint);
+}
+
+/* A quotation or an aside: a tinted inset, not a stripe. */
+.prose blockquote {
+  background: var(--doc-accent-soft);
+  border-radius: var(--doc-radius-inner);
+  color: var(--doc-ink-muted);
+  margin-inline: 0;
+  padding: 0.85rem 1.15rem;
+}
+
+.prose blockquote > :first-child {
+  margin-top: 0;
+}
+
+.prose blockquote > :last-child {
+  margin-bottom: 0;
+}
+
+/* A break in the argument: space, not a line. */
+.prose hr {
+  border: 0;
+  margin: 2.5rem 0;
+}
+
+.prose img {
+  border-radius: var(--doc-radius-inner);
+  max-width: 100%;
+}
+
+/* A heading a reader can link to. The anchor appears on hover and is always
+   reachable by keyboard. */
+.prose :is(h2, h3, h4) > a.anchor {
+  color: var(--doc-ink-faint);
+  margin-left: 0.4rem;
+  opacity: 0;
+  text-decoration: none;
+}
+
+.prose :is(h2, h3, h4):hover > a.anchor,
+.prose a.anchor:focus-visible {
+  opacity: 1;
+}
+
+/* The page's declared capability status: a tag above the running head. */
+.page-readiness {
+  background: var(--doc-inset);
+  border-radius: 999px;
+  color: var(--doc-ink-muted);
+  display: inline-block;
+  font-size: 0.76rem;
+  margin: 0 0 1.25rem;
+  padding: 0.2rem 0.75rem;
+}
+
+.page-readiness a {
+  color: inherit;
+}
+
+.page-readiness strong {
+  color: var(--doc-ink);
+  font-weight: 620;
+}
+
+/* The way down to the contents, for a phone, where they follow the article. */
+.prose .to-contents {
+  background: var(--doc-inset);
+  border-radius: 999px;
+  color: var(--doc-ink-muted);
+  display: inline-block;
+  font-size: 0.78rem;
+  margin: 0 0.4rem 1.25rem 0;
+  padding: 0.2rem 0.75rem;
+  text-decoration: none;
+}
+
+@media (min-width: 60rem) {
+  .prose .to-contents {
+    display: none;
+  }
+}
+
+/* The pages either side: two inset tiles, the previous on the left and the
+   next on the right, each with a small label saying which it is. */
+.page-turn {
+  display: grid;
+  gap: 0.75rem;
+  grid-template-columns: 1fr 1fr;
+  margin-top: 3.5rem;
+}
+
+.page-turn a {
+  background: var(--doc-inset);
+  border-radius: var(--doc-radius-inner);
+  color: var(--doc-ink);
+  display: grid;
+  font-family: var(--uf-font-display);
+  font-size: 1.02rem;
+  font-weight: 620;
+  gap: 0.15rem;
+  letter-spacing: -0.015em;
+  padding: 0.9rem 1.1rem 1rem;
+  text-decoration: none;
+}
+
+.page-turn a:hover {
+  background: var(--doc-accent-soft);
+  color: var(--doc-accent);
+}
+
+.page-turn-next {
+  grid-column: 2;
+  text-align: right;
+}
+
+.page-turn-label {
+  color: var(--doc-ink-faint);
+  font-family: var(--uf-font-body);
+  font-size: 0.74rem;
+  font-weight: 500;
+  letter-spacing: 0;
+}
+
+/* The foot of a manual page: where it is written, as a way to fix it. */
+.page-source {
+  align-items: baseline;
+  color: var(--doc-ink-faint);
+  display: flex;
+  flex-wrap: wrap;
+  font-size: 0.82rem;
+  gap: 0.4rem 1rem;
+  margin: 1.25rem 0 0;
+}
+
+.page-source code {
+  background: none;
+  color: inherit;
+  font-size: 0.78rem;
+  padding: 0;
+}
+
+/* ------------------------------------------------------------------ *
+ * Code
+ * ------------------------------------------------------------------ */
+
+code,
+kbd,
+pre,
+samp {
+  font-family: var(--uf-font-mono);
+  font-size: 0.87em;
+  font-variant-ligatures: none;
+}
+
+:not(pre) > code {
+  background: var(--doc-inset);
+  border-radius: 6px;
+  padding: 0.1em 0.36em;
+  white-space: nowrap;
+}
+
+pre {
+  background: var(--doc-code-ground);
+  border-radius: var(--doc-radius-inner);
+  line-height: 1.6;
+  overflow-x: auto;
+  padding: 1rem 1.2rem;
+  scrollbar-width: thin;
+}
+
+/* A sample's copy button, added once the page has hydrated. It sits in the
+   corner and stays quiet until the sample is being looked at; on a screen
+   with no hover it is simply there. */
+pre,
+.command {
+  position: relative;
+}
+
+.copy {
+  background: var(--doc-glass-strong);
+  border: 1px solid var(--doc-line);
+  border-radius: 999px;
+  color: var(--doc-ink-muted);
+  cursor: pointer;
+  font-family: var(--uf-font-body);
+  font-size: 0.72rem;
+  padding: 0.15rem 0.6rem;
+  position: absolute;
+  right: 0.55rem;
+  top: 0.55rem;
+}
+
+@media (hover: hover) {
+  .copy {
+    opacity: 0;
+    transition: opacity 120ms;
+  }
+
+  :is(pre, .command):hover .copy,
+  .copy:focus-visible {
+    opacity: 1;
+  }
+}
+
+.copy:hover {
+  color: var(--doc-ink);
+}
+
+pre code {
+  background: none;
+  padding: 0;
+  white-space: pre;
+}
+
+/* A command a reader is meant to run. The `$` is generated, so copying the
+   line copies the command and not the prompt.
+
+   It carries its own block margin because it is a `div` rather than a `pre`,
+   and so is not covered by the block-margin rule near the top of this file —
+   without this it sits flush against the heading above it. */
+.command {
+  background: var(--doc-code-ground);
+  border-radius: var(--doc-radius-inner);
+  display: flex;
+  gap: 0.7rem;
+  margin: 1rem 0;
+  overflow-x: auto;
+  padding: 0.75rem 1.1rem;
+  scrollbar-width: thin;
+}
+
+.command::before {
+  color: var(--doc-accent);
+  content: "$";
+  flex: none;
+  font-family: var(--uf-font-mono);
+  font-size: 0.87em;
+  user-select: none;
+}
+
+.command code {
+  background: none;
+  padding: 0;
+  white-space: pre;
+}
+
+/* Real terminal output, reproduced. Never invented: what is shown here is
+   what the command printed. */
+.terminal {
+  background: var(--doc-code-ground);
+  border-radius: var(--doc-radius-inner);
+  font-size: 0.8rem;
+  line-height: 1.55;
+  margin: 1.4rem 0;
+  overflow-x: auto;
+  padding: 1rem 1.2rem;
+}
+
+/* The figure is the frame; the `pre` inside it is only there because that is
+   what preformatted text is. Without this it would draw a second box. */
+.terminal pre {
+  background: none;
+  border-radius: 0;
+  margin: 0;
+  padding: 0;
+}
+
+.terminal .ok {
+  color: var(--doc-good);
+}
+
+.terminal .bad {
+  color: var(--doc-bad);
+}
+
+.terminal .muted {
+  color: var(--doc-ink-faint);
+}
+
+/* ------------------------------------------------------------------ *
+ * Tables: an inset tile with a tinted head
+ * ------------------------------------------------------------------ */
+
+/* A block, so a wide table scrolls inside its tile; as wide as its content
+   and no wider than the column, so the tile hugs the table and the tinted
+   head and the row lines reach both of its edges. */
+table {
+  background: var(--doc-inset);
+  border-collapse: collapse;
+  border-radius: var(--doc-radius-inner);
+  display: block;
+  font-size: 0.92rem;
+  max-width: 100%;
+  overflow-x: auto;
+  scrollbar-width: thin;
+  width: max-content;
+}
+
+th,
+td {
+  padding: 0.55rem 1rem;
+  text-align: left;
+  vertical-align: baseline;
+}
+
+thead th {
+  background: var(--doc-inset);
+  color: var(--doc-ink-muted);
+  font-size: 0.8rem;
+  font-weight: 620;
+  white-space: nowrap;
+}
+
+tbody tr + tr :is(td, th) {
+  border-top: 1px solid var(--doc-line);
+}
+
+/* ------------------------------------------------------------------ *
+ * Status: a word in a tinted tag
+ * ------------------------------------------------------------------ */
+
+.goal-status {
+  background: var(--doc-inset);
+  border-radius: 999px;
+  color: var(--doc-ink-muted);
+  font-size: 0.72rem;
+  font-weight: 620;
+  line-height: 1;
+  padding: 0.3rem 0.6rem;
+  white-space: nowrap;
+}
+
+.goal-status[data-status="implemented"] {
+  background: var(--doc-good-soft);
+  color: var(--doc-good);
+}
+
+.goal-status[data-status="experimental"] {
+  background: var(--doc-warn-soft);
+  color: var(--doc-warn);
+}
+
+/* ------------------------------------------------------------------ *
+ * Home: a bento of tiles
+ * ------------------------------------------------------------------ */
+
+.home {
+  padding-top: var(--doc-gap);
+}
+
+.home-top {
+  display: grid;
+  gap: var(--doc-gap);
+  grid-template-columns: minmax(0, 1fr);
+}
+
+@media (min-width: 60rem) {
+  .home-top {
+    grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+  }
+
+  .tile-notice {
+    grid-column: 1 / -1;
+  }
+}
+
+.home .tile {
+  padding: var(--doc-pad);
+}
+
+.tile-hero {
+  align-content: center;
+  display: grid;
+}
+
+.tile-hero h1 {
+  font-size: clamp(2.1rem, 1.3rem + 2.6vw, 3.4rem);
+  line-height: 1.08;
+  max-width: 16ch;
+}
+
+.tile-hero .lede {
+  font-size: 1.2rem;
+  margin-top: 1.25rem;
+  max-width: 44ch;
+}
+
+.hero-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+  margin-top: 1.75rem;
+}
+
+.hero-actions a {
+  align-items: center;
+  background: var(--doc-inset);
+  border-radius: 999px;
+  color: var(--doc-ink);
+  display: inline-flex;
+  font-weight: 620;
+  justify-content: center;
+  min-height: 2.75rem;
+  padding: 0.6rem 1.3rem;
+  text-decoration: none;
+}
+
+.hero-actions a:hover {
+  background: var(--doc-inset-hover);
+}
+
+.hero-actions .hero-primary {
+  background: var(--doc-accent);
+  color: var(--doc-on-accent);
+}
+
+.hero-actions .hero-primary:hover {
+  background: color-mix(in srgb, var(--doc-accent) 86%, var(--doc-ink));
+}
+
+.tile-install h2 {
+  font-size: 1.15rem;
+  margin: 0 0 0.9rem;
+}
+
+.tile-install p {
+  color: var(--doc-ink-muted);
+  font-size: 0.95rem;
+  margin: 1rem 0 0.5rem;
+}
+
+.tile-install h2 + p {
+  margin-top: 0;
+}
+
+.tile-install .command {
+  margin: 0.4rem 0;
+}
+
+.tile-install p:last-child {
+  margin: 1.1rem 0 0;
+}
+
+/* The one thing a visitor must know before trying anything. */
+.tile-notice {
+  align-items: center;
+  color: var(--doc-ink-muted);
+  display: flex;
+  flex-wrap: wrap;
+  font-size: 0.95rem;
+  gap: 0.5rem 0.9rem;
+}
+
+.home .tile.tile-notice {
+  padding-block: 0.9rem;
+}
+
+.tile-notice strong {
+  background: var(--doc-warn-soft);
+  border-radius: 999px;
+  color: var(--doc-warn);
+  font-size: 0.75rem;
+  font-weight: 650;
+  padding: 0.25rem 0.65rem;
+}
+
+.home-section {
+  margin-top: 3.5rem;
+}
+
+.home-section > h2 {
+  margin: 0 0 0.35rem;
+  padding-inline: 0.25rem;
+}
+
+.home-section > p {
+  color: var(--doc-ink-muted);
+  margin: 0 0 1.25rem;
+  max-width: var(--doc-measure);
+  padding-inline: 0.25rem;
+}
+
+/* ------------------------------------------------------------------ *
+ * Goals: one tile each
+ * ------------------------------------------------------------------ */
+
+.goals .goals-list {
+  display: grid;
+  gap: var(--doc-gap);
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 19rem), 1fr));
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.prose .goals .goals-list {
+  gap: 0.75rem;
+  margin-top: 1.5rem;
+}
+
+/* The home page's goals and paths are a bento with no gaps in it: fixed
+   columns chosen for how many tiles there are (nine goals, seven parts of the
+   manual), the first tile widened where that closes the last row. */
+@media (min-width: 48rem) {
+  .home .goals .goals-list,
+  .home .paths {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .home .goals .goals-list > :first-child,
+  .home .paths > :first-child {
+    grid-column: span 2;
+  }
+}
+
+@media (min-width: 72rem) {
+  .home .goals .goals-list {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .home .goals .goals-list > :first-child {
+    grid-column: auto;
+  }
+
+  .home .paths {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+.goals .goals-list > .goal {
+  align-content: start;
+  display: grid;
+  gap: 0.6rem;
+  margin: 0;
+  padding: 1.15rem 1.25rem 1.25rem;
+}
+
+/* Inside the article a goal is an inset tile, not a second pane of glass. */
+.prose .goal {
+  background: var(--doc-inset);
+  border-radius: var(--doc-radius-inner);
+}
+
+/* The status tag sits above the title, so a long title has the tile's whole
+   width rather than wrapping around the tag. */
+.goal-head {
+  align-items: start;
+  display: flex;
+  flex-direction: column-reverse;
+  gap: 0.55rem;
+}
+
+.goals .goal-head h3 {
+  font-size: 1.05rem;
+  font-weight: 640;
+  letter-spacing: -0.015em;
+  line-height: 1.3;
+  margin: 0;
+}
+
+.goals .goal-outcome,
+.goals .goal-caveat {
+  color: var(--doc-ink-muted);
+  font-size: 0.93rem;
+  line-height: 1.5;
+  margin: 0;
+  max-width: none;
+}
+
+.goals .goal-caveat {
+  color: var(--doc-ink-faint);
+  font-size: 0.85rem;
+}
+
+/* The path: the pages in the order to read them, as a row of tags. */
+.goals .goal-steps {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  list-style: none;
+  margin: 0.2rem 0 0;
+  padding: 0;
+}
+
+.goals .goal-steps li {
+  margin: 0;
+}
+
+.goals .goal-steps a,
+.paths-featured a {
+  background: var(--doc-inset);
+  border-radius: 999px;
+  color: var(--doc-ink);
+  display: inline-block;
+  font-size: 0.84rem;
+  line-height: 1.35;
+  padding: 0.28rem 0.7rem;
+  text-decoration: none;
+}
+
+.prose .goals .goal-steps a {
+  background: var(--doc-inset-hover);
+}
+
+.goals .goal-steps a:hover,
+.paths-featured a:hover {
+  background: var(--doc-accent-soft);
+  color: var(--doc-accent);
+}
+
+.goals-more {
+  margin: 1rem 0 0;
+  padding-inline: 0.25rem;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .goals .goal-steps a,
+  .paths-featured a,
+  .hero-actions a,
+  .page-turn a,
+  .prose .lead-links a,
+  .prose .section-contents a {
+    transition-duration: 120ms;
+    transition-property: color, background-color;
+    transition-timing-function: ease-out;
+  }
+}
+
+/* ------------------------------------------------------------------ *
+ * Where to begin: one tile per part of the manual
+ * ------------------------------------------------------------------ */
+
+.paths {
+  display: grid;
+  gap: var(--doc-gap);
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 22rem), 1fr));
+  margin: 0;
+}
+
+.paths > div {
+  align-content: start;
+  display: grid;
+  gap: 0.5rem;
+  padding: 1.2rem 1.3rem 1.3rem;
+}
+
+.paths dt {
+  color: var(--doc-ink-muted);
+  font-size: 0.88rem;
+  line-height: 1.45;
+}
+
+.paths dd {
+  color: var(--doc-ink-muted);
+  display: grid;
+  font-size: 0.95rem;
+  gap: 0.25rem;
+  line-height: 1.5;
+  margin: 0;
+}
+
+/* The section's name, larger than the question above it: it is where the
+   tile goes. */
+.paths dd > a {
+  color: var(--doc-ink);
+  font-family: var(--uf-font-display);
+  font-size: 1.25rem;
+  font-weight: 650;
+  justify-self: start;
+  letter-spacing: -0.02em;
+  text-decoration: none;
+}
+
+.paths dd > a:hover {
+  color: var(--doc-accent);
+}
+
+.paths-featured {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  list-style: none;
+  margin: 0.6rem 0 0;
+  padding: 0;
+}
+
+.paths-featured li {
+  margin: 0;
+}
+
+/* ------------------------------------------------------------------ *
+ * A section's landing page
+ * ------------------------------------------------------------------ */
+
+/* The pages a section's readers open first, as inset tiles. The first is
+   where to start, and it is the wide one, tinted in the accent. */
+.prose .lead-links {
+  display: grid;
+  gap: 0.75rem;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 14rem), 1fr));
+  list-style: none;
+  margin: 1.25rem 0 2.5rem;
+  padding: 0;
+}
+
+.prose .lead-links li {
+  margin: 0;
+}
+
+.prose .lead-links li:first-child {
+  grid-column: 1 / -1;
+}
+
+.prose .lead-links a {
+  align-content: start;
+  background: var(--doc-inset);
+  border-radius: var(--doc-radius-inner);
+  color: var(--doc-ink-muted);
+  display: grid;
+  gap: 0.25rem;
+  height: 100%;
+  padding: 1rem 1.15rem 1.1rem;
+  text-decoration: none;
+}
+
+.prose .lead-links li:first-child a {
+  background: var(--doc-accent-soft);
+  padding-block: 1.25rem 1.35rem;
+}
+
+.prose .lead-links strong {
+  color: var(--doc-ink);
+  font-family: var(--uf-font-display);
+  font-size: 1.05rem;
+  font-weight: 640;
+  letter-spacing: -0.015em;
+}
+
+.prose .lead-links li:first-child strong {
+  color: var(--doc-accent);
+  font-size: 1.3rem;
+}
+
+.prose .lead-links a > span {
+  font-size: 0.92rem;
+  line-height: 1.5;
+}
+
+.prose .lead-links a:hover {
+  background: var(--doc-inset-hover);
+}
+
+.prose .lead-links li:first-child a:hover {
+  background: color-mix(in srgb, var(--doc-accent) 18%, transparent);
+}
+
+.prose .lead-links a:hover strong {
+  color: var(--doc-accent);
+}
+
+/* The section's pages, in reading order, as a grid of small tiles: the page's
+   title and the one line that says whether to open it. `.prose` is in the
+   selector because a list in the prose column is indented and spaced for
+   running text, and this one is a table of contents. */
+.prose .section-contents {
+  display: grid;
+  gap: 0.5rem;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 15rem), 1fr));
+  list-style: none;
+  margin: 1rem 0 2rem;
+  padding: 0;
+}
+
+.prose .section-contents li {
+  background: var(--doc-inset);
+  border-radius: var(--doc-radius-inner);
+  display: grid;
+  gap: 0.15rem;
+  margin: 0;
+  padding: 0.8rem 1rem 0.9rem;
+  position: relative;
+}
+
+.prose .section-contents li:hover {
+  background: var(--doc-inset-hover);
+}
+
+.prose .section-contents a {
+  color: var(--doc-ink);
+  font-family: var(--uf-font-display);
+  font-weight: 640;
+  justify-self: start;
+  letter-spacing: -0.015em;
+  text-decoration: none;
+}
+
+/* The whole tile follows the link. */
+.prose .section-contents a::after {
+  border-radius: inherit;
+  content: "";
+  inset: 0;
+  position: absolute;
+}
+
+.prose .section-contents li:hover a {
+  color: var(--doc-accent);
+}
+
+.prose .section-contents span {
+  color: var(--doc-ink-muted);
+  font-size: 0.9rem;
+  line-height: 1.45;
+}
+
+/* ------------------------------------------------------------------ *
+ * Not found
+ * ------------------------------------------------------------------ */
+
+.not-found {
+  margin-top: var(--doc-gap);
+  padding: var(--doc-pad);
+}
+
+.not-found ul {
+  display: grid;
+  gap: 0.5rem;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 18rem), 1fr));
+  list-style: none;
+  margin: 2rem 0 0;
+  padding: 0;
+}
+
+.not-found li {
+  background: var(--doc-inset);
+  border-radius: var(--doc-radius-inner);
+  color: var(--doc-ink-muted);
+  font-size: 0.9rem;
+  line-height: 1.45;
+  padding: 0.75rem 1rem;
+}
+
+.not-found li a {
+  font-weight: 620;
+}
+
+/* ------------------------------------------------------------------ *
+ * Theme toggle
+ * ------------------------------------------------------------------ */
+
+.theme-toggle {
+  background: var(--doc-inset);
+  border: 0;
+  border-radius: 999px;
+  color: var(--doc-ink-muted);
+  cursor: pointer;
+  font: inherit;
+  font-size: 0.8rem;
+  margin-left: 0.35rem;
+  padding: 0.38rem 0.85rem;
+}
+
+.theme-toggle:hover {
+  background: var(--doc-inset-hover);
+  color: var(--doc-ink);
+}
+
+/* A navigation scrolls the window to the top of the new page. Animating that
+   jump is the previous page sliding away, which is the part that feels slow.
+   The jump is instant for everyone, including a reader who did not ask for
+   reduced motion. */
+
+/* ------------------------------------------------------------------ *
+ * Highlighted code
+ * ------------------------------------------------------------------ */
+
+/*
+ * The build writes both themes into every token as CSS variables, because it
+ * cannot know which the reader prefers. These rules pick one — and only the
+ * token colours: the block keeps this site's own ground rather than the
+ * theme's background, so a code sample sits in the tile instead of on top of
+ * it.
+ */
+.prose .uf-highlight,
+.home .uf-highlight {
+  background: var(--doc-code-ground) !important;
+  color: light-dark(var(--uf-highlight-light), var(--uf-highlight-dark));
+}
+
+.uf-highlight span {
+  color: light-dark(var(--uf-highlight-light), var(--uf-highlight-dark));
+}
+
+/*
+ * Flow's own vocabulary.
+ *
+ * A JavaScript grammar reads `component`, `hook`, `renders` and `match` as
+ * identifiers, so the build marks them and the colour is decided here. Two
+ * values each, because a build cannot know which theme the reader will get;
+ * they are the two default themes' own colours, so Flow's words look like the
+ * words beside them rather than like an annotation on top of them. A project
+ * that configures different `highlight.themes` sets these to match.
+ *
+ * Two marks, not one. `component` is a keyword and belongs with `export` and
+ * `return`; `mixed` and `empty` are *types* and belong with `string` and
+ * `number`. Painting them the same said they were the same kind of word, and
+ * left `mixed` as the only red thing in an annotation whose other half was
+ * blue.
+ */
+.uf-flow-keyword {
+  color: light-dark(#d73a49, #f47067) !important;
+}
+
+.uf-flow-type {
+  color: light-dark(#005cc5, #6cb6ff) !important;
+}
+
+/* Each line is one span, so a long line has to be allowed to scroll with the
+   block rather than wrapping mid-token. */
+.uf-highlight code {
+  display: block;
+  min-width: 100%;
+  width: max-content;
+}
+
+/* The components reference's registry. Each example runs in a frame of its
+   own, in the tokens' default theme whatever this site's theme is, with its two
+   files folded under it. No overflow on the frame: a menu or a panel an example
+   opens is drawn past its edge. */
+.registry-example {
+  background: #ffffff;
+  border: 1px solid var(--doc-line);
+  border-radius: var(--doc-radius-inner);
+  color: #1b1b1f;
+  color-scheme: light;
+  margin: 1rem 0;
+  padding: 1.5rem;
+}
+
+.registry-source {
+  margin: 0.5rem 0;
+}
+
+.registry-source > summary {
+  color: var(--doc-ink-muted);
+  cursor: pointer;
+  font-size: 0.9rem;
+}
+
+.registry-source pre {
+  max-height: 32rem;
+  overflow: auto;
+}
+
+/* ------------------------------------------------------------------ *
+ * API reference
+ * ------------------------------------------------------------------ */
+
+.api-meta {
+  color: var(--doc-ink-muted);
+  display: flex;
+  flex-wrap: wrap;
+  font-size: 0.9rem;
+  gap: 0.4rem 1.25rem;
+}
+
+.api-meta span:first-child {
+  font-family: var(--uf-font-mono);
+}
+
+.api-note {
+  color: var(--doc-ink-muted);
+  font-size: 0.9rem;
+}
+
+.api-module > h2 code,
+.api-entry h3 code {
+  background: none;
+  font-size: inherit;
+  padding: 0;
+}
+
+/* One export, one inset tile. */
+.api-entry {
+  background: var(--doc-inset);
+  border-radius: var(--doc-radius-inner);
+  margin-top: 1rem;
+  padding: 1rem 1.2rem 1.1rem;
+}
+
+.api-entry > :last-child {
+  margin-bottom: 0;
+}
+
+.api-entry pre {
+  background: var(--doc-code-ground);
+}
+
+/* The kind is the running head of an entry, as the eyebrow is of a page. */
+.prose .api-kind {
+  color: var(--doc-accent);
+  font-size: 0.76rem;
+  font-weight: 620;
+  margin: 0 0 0.25rem;
+}
+
+.api-entry h3 {
+  margin-top: 0;
+}
+
+.api-signature {
+  font-size: 0.82rem;
+  white-space: pre;
+}
+
+.prose .api-bare-title {
+  font-family: var(--uf-font-display);
+  font-weight: 620;
+  margin: 2.2rem 0 0.6rem;
+}
+
+.api-bare {
+  display: grid;
+  gap: 0.4rem;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 17rem), 1fr));
+  list-style: none;
+  padding: 0;
+}
+
+.prose .api-bare li {
+  align-items: baseline;
+  background: var(--doc-inset);
+  border-radius: var(--doc-radius-small);
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.2rem 0.7rem;
+  margin: 0;
+  padding: 0.4rem 0.75rem;
+}
+
+.api-bare li > code {
+  background: none;
+  padding: 0;
+}
+
+.api-bare .api-kind {
+  color: var(--doc-ink-faint);
+  font-size: 0.74rem;
+}
+
+.api-bare a {
+  font-size: 0.78rem;
+  margin-left: auto;
+}
+
+.api-index .api-count {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+/* ------------------------------------------------------------------ *
+ * Phones
+ * ------------------------------------------------------------------ */
+
+@media (max-width: 40rem) {
+  html {
+    font-size: 16px;
+  }
+
+  :root {
+    --doc-gap: 0.65rem;
+    --doc-radius: 16px;
+    --doc-below-head: 1rem;
+  }
+
+  /* Two rows of masthead would cover a third of a phone, so here it scrolls
+     away with the page. */
+  .masthead {
+    gap: 0.5rem;
+    padding: 0.55rem 0.55rem 0.55rem 0.9rem;
+    position: relative;
+    top: auto;
+  }
+
+  .masthead-nav {
+    flex-wrap: nowrap;
+    font-size: 0.86rem;
+    gap: 0;
+    width: 100%;
+  }
+
+  .masthead-nav a {
+    padding-inline: 0.6rem;
+  }
+
+  /* The theme control goes last and to the end of the row, so the three
+     destinations read as one group. */
+  .theme-toggle {
+    margin-left: auto;
+  }
+
+  /* No keyboard to press `/` on, and no width to spare for saying so. */
+  .search-button {
+    gap: 0;
+    padding: 0.3rem 0.95rem;
+  }
+
+  .search-button kbd {
+    display: none;
+  }
+
+  .search {
+    margin-top: 0.75rem;
+    max-height: calc(100dvh - 1.5rem);
+  }
+
+  .search-panel {
+    max-height: calc(100dvh - 1.5rem);
+  }
+
+  /* A section heading is a thumb's target here, not a pointer's. */
+  .manual-nav summary {
+    padding-block: 0.7rem;
+  }
+
+  .tile-hero .lede {
+    font-size: 1.08rem;
+  }
+
+  /* A code block on a phone is read by scrolling it, so it may use the full
+     width of its tile rather than sitting inside the tile's padding. */
+  .prose :is(pre, .command, .terminal) {
+    border-radius: 0;
+    margin-inline: calc(-1 * var(--doc-pad));
+    padding-inline: var(--doc-pad);
+  }
+
+  /* A long inline name would push the page sideways; here it may break. */
+  :not(pre) > code {
+    overflow-wrap: anywhere;
+    white-space: normal;
+  }
+
+  pre {
+    font-size: 0.8rem;
+  }
+
+  .terminal {
+    font-size: 0.72rem;
+  }
+
+  table {
+    font-size: 0.86rem;
+  }
+
+  th,
+  td {
+    padding-inline: 0.75rem;
+  }
+
+  .page-turn {
+    grid-template-columns: 1fr;
+  }
+
+  .page-turn-next {
+    grid-column: 1;
+  }
+
+  .colophon {
+    gap: 0.6rem;
+    margin-top: 2rem;
+  }
+}

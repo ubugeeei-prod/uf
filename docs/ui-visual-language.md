@@ -197,5 +197,9 @@ which was a different failure. The rules below are the middle.
 ## Where this does not apply
 
 `@uniflowed/brand` holds uf's logo identity, including the cyan-to-magenta
-spectrum, and the documentation site uses it. The interface defaults take
-brand's type and spacing scales, but none of its colours or corners.
+spectrum. The interface defaults take brand's type and spacing scales, but
+none of its colours or corners.
+
+The documentation site takes brand's type and its mark, and nothing else: it
+is tiles of glass over a stone ground with one jade accent, and its own rules
+are written at the top of `docs/app/_design/site.css`.

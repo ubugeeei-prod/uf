@@ -5,11 +5,9 @@
 //
 // On a wide screen the sidebar is a scrolling box of its own, and a list cut
 // off by the bottom of a box looks exactly like a list that ended there. A fade
-// would say it, and this site has no gradients or shadows, so it is said in
-// words and a rule instead: a hairline across the edge where the list
-// continues, and under it a count of the entries below — which is also a
-// button that scrolls to them. At the top, once the list has scrolled, the
-// same hairline marks the edge it went under.
+// would blur into the glass behind it, so it is said in words instead: under
+// the list, a count of the entries below — which is also a button that
+// scrolls to them. Once the list has scrolled, `data-scrolled` marks it.
 //
 // It also scrolls the open page into view in the box when a page loads, so a
 // reader deep in a long section sees where they are rather than the top of the
@@ -65,7 +63,7 @@ export component NavOverflow(path: string) {
         }
       }}
     >
-      {below} more below<span aria-hidden="true"> ↓</span>
+      {below} more below
     </button>
   );
 }

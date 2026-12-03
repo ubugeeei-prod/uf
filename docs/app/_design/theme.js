@@ -6,7 +6,7 @@
 // Three states, not two: "system" is the default and follows the operating
 // system, and the two explicit choices are stored so a reader who prefers
 // dark on a light machine keeps it. The stored choice is written to
-// `data-theme` on the root element, which every rule in `seam.css` keys off.
+// `data-theme` on the root element, which every colour in `site.css` keys off.
 //
 // This is the first `"use client"` in this repository, and it is here because
 // the module is honest about what it needs: `useEffect`, `localStorage` and
