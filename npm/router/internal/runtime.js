@@ -1250,6 +1250,10 @@ component FlightRouter(flight: Promise<FlightRoot>, children: React.Node) {
     shown.current = nextRoot;
     setCurrent(payload);
   };
+  // The navigation started last, a click's or a back/forward's. One that
+  // finished waiting after a newer one started is dropped instead of committed
+  // over it.
+  const latest = useRef<number>(0);
   // Read once per render, for the reason `ModuleRouter` reads it once.
   const navigation = navigationMode();
 
@@ -1275,6 +1279,8 @@ component FlightRouter(flight: Promise<FlightRoot>, children: React.Node) {
       return;
     }
     setPending(true);
+    latest.current += 1;
+    const started = latest.current;
     try {
       // The route this page already has while it is fresh, then a prefetch
       // still in hand, then the network. See `./navigation-cache.js`.
@@ -1299,6 +1305,9 @@ component FlightRouter(flight: Promise<FlightRoot>, children: React.Node) {
       // would blank its whole boundary for a frame. See `clientModulesLoaded`
       // in `./flight-browser.js`.
       await fetched.modulesLoaded?.();
+      if (started !== latest.current) {
+        return;
+      }
       // A payload another build rendered: a prerendered one, answered as a
       // file by a host that runs nothing and so refused nothing. Its tree names
       // that build's chunks, so it is not rendered here; the document is. See
@@ -1372,6 +1381,11 @@ component FlightRouter(flight: Promise<FlightRoot>, children: React.Node) {
       return undefined;
     }
     const onPopState = () => {
+      // It supersedes a click still waiting, which then never clears its own
+      // pending state.
+      latest.current += 1;
+      const started = latest.current;
+      setPending(false);
       const next = window.location.pathname + window.location.search;
       // The history entry already moved; a payload that cannot be had for it is
       // a document to load, and a reload is the browser's way to load it. While
@@ -1397,6 +1411,9 @@ component FlightRouter(flight: Promise<FlightRoot>, children: React.Node) {
               }
               // As for a click: see `clientModulesLoaded` in `./flight-browser.js`.
               await fetched.modulesLoaded?.();
+              if (started !== latest.current) {
+                return;
+              }
               withViewTransition(nextRoot.route.viewTransition, () => {
                 show(payload, nextRoot);
               });

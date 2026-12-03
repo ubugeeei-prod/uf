@@ -84,15 +84,15 @@ function latestModule(url: string): ?ModuleNamespace {
   return registry.get(new URL(url, window.location.href).pathname);
 }
 
-/** The chunk loads a payload started that have not settled yet. */
-const loading: Set<Promise<void>> = new Set();
+/** Chunk loads that have not settled, by the order they started in. */
+const pendingLoads: Map<number, Promise<void>> = new Map();
 
-/** Whether a chunk load started since `clientModulesLoaded` last answered. */
-let loadedSinceAsked = false;
+/** How many chunk loads this page has started. */
+let loadsStarted = 0;
 
 /**
- * Settles once every client module the payloads read so far named has loaded,
- * and React's client has been told so.
+ * A wait for the client modules one payload named, loaded and known to
+ * React's client.
  *
  * A payload's root resolves before the client components inside it: React's
  * client hands each reference to `parcelRequire.load`, gets a promise back
@@ -104,21 +104,32 @@ let loadedSinceAsked = false;
  * for a frame on every navigation. Waiting here first means the commit finds
  * every component it needs already loaded.
  *
+ * The loads are the payload's own: the ones started between its fetch and the
+ * first time it is waited for. A payload kept from an earlier visit was waited
+ * for then, so going back to it does not wait on a slow chunk that a newer,
+ * abandoned navigation asked for.
+ *
  * The wait ends with a task rather than a microtask: React learns a chunk has
  * loaded from its own `then` on the loads, and a task runs only after every
  * pending `then` has.
  */
-async function clientModulesLoaded(): Promise<void> {
-  while (loading.size > 0) {
-    await Promise.allSettled([...loading]);
-  }
-  if (!loadedSinceAsked) {
-    return;
-  }
-  loadedSinceAsked = false;
-  await new Promise((resolve) => {
-    setTimeout(resolve, 0);
-  });
+function clientModulesLoaded(first: number): () => Promise<void> {
+  let last: ?number = null;
+  return async () => {
+    const end = last ?? loadsStarted;
+    last = end;
+    if (end === first) {
+      return;
+    }
+    const mine = () =>
+      [...pendingLoads].filter(([order]) => order >= first && order < end).map(([, load]) => load);
+    for (let loads = mine(); loads.length > 0; loads = mine()) {
+      await Promise.allSettled(loads);
+    }
+    await new Promise((resolve) => {
+      setTimeout(resolve, 0);
+    });
+  };
 }
 
 /**
@@ -161,10 +172,11 @@ export function installBrowserModules(): void {
     const load = import(target.href).then((namespace: ModuleNamespace) => {
       loaded.set(url, namespace);
     });
-    loading.add(load);
-    loadedSinceAsked = true;
+    const order = loadsStarted;
+    loadsStarted += 1;
+    pendingLoads.set(order, load);
     const settled = () => {
-      loading.delete(load);
+      pendingLoads.delete(order);
     };
     load.then(settled, settled);
     return load;
@@ -292,6 +304,7 @@ export async function fetchFlight(
   // document load: too old a React is not a network failure, and a navigation
   // that quietly reloaded the page would hide it.
   requireServerComponentsReact(ENTRY);
+  const first = loadsStarted;
   // With the page's build, so a server on another one refuses the request
   // rather than answering with a payload that names chunks this page does not
   // have. The refusal is not a payload, so it becomes a document load below.
@@ -340,7 +353,7 @@ export async function fetchFlight(
     kind         : "flight",
     url          : `${document}${landed.search}`,
     root         : createFromFetch(Promise.resolve(payload)),
-    modulesLoaded: clientModulesLoaded,
+    modulesLoaded: clientModulesLoaded(first),
   };
 }
 

@@ -27,30 +27,65 @@ afterEach(() => {
   globals.window = saved.window;
 });
 
-describe("waiting for a payload's client modules", () => {
-  it("settles only once every chunk asked for has loaded", async () => {
-    const root = fs.mkdtempSync(path.join(os.tmpdir(), "uf-flight-modules-"));
-    const chunk = path.join(root, "nav.js");
-    fs.writeFileSync(chunk, "export const Nav = 'nav';\n");
-    const url = pathToFileURL(chunk).href;
-    // A `file:` page, so the chunk is on its origin.
-    globals.window = { location: new URL(pathToFileURL(path.join(root, "index.html")).href) };
+/** A payload for `href`, fetched on a page whose `fetch` answers with an empty one. */
+async function payloadFor(href: string): Promise<() => Promise<void>> {
+  globals.fetch = () => {
     const payload = new Response("", { headers: { "content-type": "text/x-component" } });
-    Object.defineProperty(payload, "url", { value: "file:///a/__uf.flight" });
-    globals.fetch = () => Promise.resolve(payload);
+    Object.defineProperty(payload, "url", { value: `file://${href}/__uf.flight` });
+    return Promise.resolve(payload);
+  };
+  const fetched = await fetchFlight(href);
+  const modulesLoaded = fetched.kind === "flight" ? fetched.modulesLoaded : null;
+  if (fetched.kind !== "flight" || modulesLoaded == null) {
+    throw new Error("expected a payload that can wait for its modules");
+  }
+  void fetched.root.catch(() => {});
+  return modulesLoaded;
+}
 
+describe("waiting for a payload's client modules", () => {
+  // One test, because the module hook is installed once per page.
+  it("waits for the chunks its own payload asked for, and no others", async () => {
+    const root = fs.mkdtempSync(path.join(os.tmpdir(), "uf-flight-modules-"));
+    const nav = path.join(root, "nav.js");
+    fs.writeFileSync(nav, "export const Nav = 'nav';\n");
+    // A chunk that finishes loading only when the test says so.
+    const slow = path.join(root, "slow.js");
+    fs.writeFileSync(slow, "await globalThis.__ufSlowChunk;\nexport const Slow = 'slow';\n");
+    let release = () => {};
+    globals.__ufSlowChunk = new Promise((resolve) => {
+      release = resolve;
+    });
+    // A `file:` page, so the chunks are on its origin.
+    globals.window = { location: new URL(pathToFileURL(path.join(root, "index.html")).href) };
     installBrowserModules();
-    const fetched = await fetchFlight("/a");
-    const modulesLoaded = fetched.kind === "flight" ? fetched.modulesLoaded : null;
-    if (fetched.kind !== "flight" || modulesLoaded == null) {
-      throw new Error("expected a payload that can wait for its modules");
-    }
-    void fetched.root.catch(() => {});
 
-    void globals.parcelRequire.load(url);
-    expect(() => globals.parcelRequire(url)).toThrow(/before it loaded/);
-    await modulesLoaded();
-    expect(globals.parcelRequire(url).Nav).toBe("nav");
+    const back = await payloadFor("/back");
+    void globals.parcelRequire.load(pathToFileURL(nav).href);
+    expect(() => globals.parcelRequire(pathToFileURL(nav).href)).toThrow(/before it loaded/);
+    await back();
+    expect(globals.parcelRequire(pathToFileURL(nav).href).Nav).toBe("nav");
+
+    // A newer navigation asks for a chunk that is slow to arrive, and the
+    // reader goes back before it does: the page kept from before is not held
+    // up by it.
+    const abandoned = await payloadFor("/abandoned");
+    const slowLoad = globals.parcelRequire.load(pathToFileURL(slow).href);
+    let abandonedSettled = false;
+    void abandoned().then(() => {
+      abandonedSettled = true;
+    });
+    await back();
+    expect(abandonedSettled).toBe(false);
+
+    release();
+    await slowLoad;
+    await abandoned();
+    await new Promise((resolve) => {
+      setTimeout(resolve, 10);
+    });
+    expect(abandonedSettled).toBe(true);
+    expect(globals.parcelRequire(pathToFileURL(slow).href).Slow).toBe("slow");
 
     fs.rmSync(root, { force: true, recursive: true });
   });
