@@ -15,13 +15,14 @@
  *   - an *inset* tile sits inside a glass one: a flat tint, no blur, no
  *     shadow (`--doc-inset`). Glass inside glass only muddies the blur.
  *
- * There is no palette of this site's own. Every colour is one of the brand's
- * tokens in `brand/tokens.css` (`--uf-color-*`), at full strength or mixed
- * with another token or with transparency: mist and ink for the ground and
- * the text, slate for secondary text, blue for what can be acted on, the
- * brand's cyan, blue, violet and magenta as the fields behind the glass, and
- * the brand's success, warning and danger for status. A brand change moves
- * the site without editing this file.
+ * No gradients, and one colour. The site is grey: the brand's mist and ink
+ * (`--uf-color-mist-50`, `--uf-color-ink-900`) and its slate for secondary
+ * text, with their hue taken out, mixed with each other or with transparency.
+ * The one colour is the brand blue (`--uf-color-blue-500`), and it marks
+ * only what can be acted on or is current: links, the open page, the primary
+ * action, focus. A status is a word in a grey tag. Otherwise the only colour
+ * on a page is content: a code sample's highlighting and the green and red a
+ * reproduced terminal printed, from the brand's success and danger.
  *
  * Light and dark are the same declarations: every colour is a `light-dark()`
  * pair, and `color-scheme` on the root picks one. `data-theme` (written by
@@ -36,62 +37,46 @@
   color-scheme: light dark;
 
   /* Shorthands for the brand tokens, so the mixes below stay readable. */
-  --doc-mist: var(--uf-color-mist-50);
-  --doc-night: var(--uf-color-ink-900);
+  /* With their hue taken out: the brand's ink is a navy and its mist and
+     slate lean blue, and the site is grey. */
+  --doc-mist: oklch(from var(--uf-color-mist-50) l 0 0);
+  --doc-night: oklch(from var(--uf-color-ink-900) l 0 0);
+  --doc-slate: oklch(from var(--uf-color-slate-600) l 0 0);
 
-  /* The ground, and the brand's spectrum lying on it for the glass to pick up. */
-  --doc-canvas: light-dark(var(--doc-mist), var(--doc-night));
-  --doc-field-cyan: light-dark(
-    color-mix(in srgb, var(--uf-color-cyan-500) 26%, transparent),
-    color-mix(in srgb, var(--uf-color-cyan-500) 18%, transparent)
-  );
-  --doc-field-blue: color-mix(in srgb, var(--uf-color-blue-500) 20%, transparent);
-  --doc-field-violet: color-mix(in srgb, var(--uf-color-violet-500) 16%, transparent);
-  --doc-field-magenta: light-dark(
-    color-mix(in srgb, var(--uf-color-magenta-500) 14%, transparent),
-    color-mix(in srgb, var(--uf-color-magenta-500) 12%, transparent)
+  /* The ground: a step darker than the tiles in light, the ink itself in dark. */
+  --doc-canvas: light-dark(
+    color-mix(in oklab, var(--doc-mist) 93%, var(--doc-slate)),
+    var(--doc-night)
   );
 
   /* Ink. */
   --doc-ink: light-dark(var(--doc-night), var(--doc-mist));
   --doc-ink-muted: light-dark(
-    var(--uf-color-slate-600),
+    var(--doc-slate),
     color-mix(in oklab, var(--doc-mist) 70%, var(--doc-night))
   );
   --doc-ink-faint: light-dark(
-    color-mix(in oklab, var(--uf-color-slate-600) 85%, var(--doc-mist)),
+    color-mix(in oklab, var(--doc-slate) 85%, var(--doc-mist)),
     color-mix(in oklab, var(--doc-mist) 55%, var(--doc-night))
   );
 
-  /* The brand blue: links, the current page, the primary action. Deepened
-     toward ink on a light ground and lifted toward mist on a dark one, so
-     text in it can be read. */
+  /* The one colour: the brand blue, for what can be acted on and what is
+     current. Deepened toward ink on a light ground and lifted toward mist on
+     a dark one, so text in it can be read. */
   --doc-accent: light-dark(
     color-mix(in oklab, var(--uf-color-blue-500) 82%, var(--doc-night)),
     color-mix(in oklab, var(--uf-color-blue-500) 72%, var(--doc-mist))
   );
   --doc-accent-soft: light-dark(
     color-mix(in srgb, var(--uf-color-blue-500) 11%, transparent),
-    color-mix(in srgb, var(--uf-color-blue-500) 18%, transparent)
+    color-mix(in srgb, var(--uf-color-blue-500) 20%, transparent)
   );
   --doc-on-accent: light-dark(var(--doc-mist), var(--doc-night));
 
-  /* Status, always beside a word: the brand's success, warning and danger. */
+  /* A reproduced terminal's green and red: content, not decoration. */
   --doc-good: light-dark(
     color-mix(in oklab, var(--uf-color-success-500) 50%, var(--doc-night)),
     var(--uf-color-success-500)
-  );
-  --doc-good-soft: light-dark(
-    color-mix(in srgb, var(--uf-color-success-500) 16%, transparent),
-    color-mix(in srgb, var(--uf-color-success-500) 14%, transparent)
-  );
-  --doc-warn: light-dark(
-    color-mix(in oklab, var(--uf-color-warning-500) 55%, var(--doc-night)),
-    var(--uf-color-warning-500)
-  );
-  --doc-warn-soft: light-dark(
-    color-mix(in srgb, var(--uf-color-warning-500) 16%, transparent),
-    color-mix(in srgb, var(--uf-color-warning-500) 14%, transparent)
   );
   --doc-bad: light-dark(
     color-mix(in oklab, var(--uf-color-danger-500) 75%, var(--doc-night)),
@@ -100,12 +85,12 @@
 
   /* Surfaces: mist and ink at less than full strength. */
   --doc-glass: light-dark(
-    color-mix(in srgb, var(--doc-mist) 62%, transparent),
-    color-mix(in srgb, var(--doc-night) 60%, transparent)
+    color-mix(in srgb, var(--doc-mist) 78%, transparent),
+    color-mix(in srgb, color-mix(in oklab, var(--doc-night) 92%, var(--doc-mist)) 78%, transparent)
   );
   --doc-glass-strong: light-dark(
-    color-mix(in srgb, var(--doc-mist) 90%, transparent),
-    color-mix(in srgb, var(--doc-night) 90%, transparent)
+    color-mix(in srgb, var(--doc-mist) 92%, transparent),
+    color-mix(in srgb, color-mix(in oklab, var(--doc-night) 90%, var(--doc-mist)) 92%, transparent)
   );
   --doc-edge: light-dark(
     color-mix(in srgb, var(--doc-mist) 90%, transparent),
@@ -113,7 +98,7 @@
   );
   --doc-outline: light-dark(
     color-mix(in srgb, var(--doc-night) 7%, transparent),
-    color-mix(in srgb, var(--doc-mist) 7%, transparent)
+    color-mix(in srgb, var(--doc-mist) 8%, transparent)
   );
   --doc-inset: light-dark(
     color-mix(in srgb, var(--doc-night) 4.5%, transparent),
@@ -131,24 +116,21 @@
     color-mix(in srgb, var(--doc-night) 4.5%, transparent),
     color-mix(in srgb, var(--doc-mist) 5%, transparent)
   );
-  --doc-selection: light-dark(
-    color-mix(in srgb, var(--uf-color-blue-500) 22%, transparent),
-    color-mix(in srgb, var(--uf-color-blue-500) 35%, transparent)
-  );
+  --doc-selection: var(--doc-accent-soft);
   --doc-shadow: 0 1px 1px
     light-dark(
       color-mix(in srgb, var(--doc-night) 4%, transparent),
       color-mix(in srgb, var(--doc-night) 30%, transparent)
     );
   --doc-lift: light-dark(
-    color-mix(in srgb, var(--doc-night) 16%, transparent),
+    color-mix(in srgb, var(--doc-night) 14%, transparent),
     color-mix(in srgb, var(--doc-night) 60%, transparent)
   );
 
   --doc-blur: blur(22px) saturate(1.5);
-  --doc-radius: 20px;
-  --doc-radius-inner: 14px;
-  --doc-radius-small: 9px;
+  --doc-radius: 10px;
+  --doc-radius-inner: 7px;
+  --doc-radius-small: 5px;
   --doc-gap: 1rem;
   --doc-pad: clamp(1.25rem, 2.6vw, 2.25rem);
 
@@ -187,22 +169,6 @@ html {
 body {
   margin: 0;
   min-width: 320px;
-}
-
-/* The field behind the glass. Fixed, so the tiles move over it as the page
-   scrolls and the blur has something to change against: the brand's four
-   colours, in the order of its gradient, as soft areas at the corners. */
-body::before {
-  background:
-    radial-gradient(56vmax 44vmax at 0% 0%, var(--doc-field-cyan), transparent 70%),
-    radial-gradient(52vmax 42vmax at 100% 18%, var(--doc-field-blue), transparent 70%),
-    radial-gradient(54vmax 40vmax at 100% 100%, var(--doc-field-violet), transparent 70%),
-    radial-gradient(50vmax 40vmax at 0% 96%, var(--doc-field-magenta), transparent 70%);
-  content: "";
-  inset: 0;
-  pointer-events: none;
-  position: fixed;
-  z-index: -1;
 }
 
 ::selection {
@@ -317,7 +283,7 @@ strong {
 /* The section a page belongs to, above its title: the manual's running head,
    in words, in the accent. */
 .eyebrow {
-  color: var(--doc-accent);
+  color: var(--doc-ink-muted);
   font-size: 0.82rem;
   font-weight: 620;
   letter-spacing: 0.005em;
@@ -381,7 +347,7 @@ strong {
 
 .masthead-brand .version {
   background: var(--doc-inset);
-  border-radius: 999px;
+  border-radius: var(--doc-radius-small);
   color: var(--doc-ink-muted);
   font-family: var(--uf-font-mono);
   font-size: 0.68rem;
@@ -399,7 +365,7 @@ strong {
 }
 
 .masthead-nav a {
-  border-radius: 999px;
+  border-radius: var(--doc-radius-small);
   color: var(--doc-ink-muted);
   padding: 0.32rem 0.8rem;
   text-decoration: none;
@@ -769,7 +735,7 @@ strong {
   align-items: center;
   background: var(--doc-inset);
   border: 1px solid var(--doc-line);
-  border-radius: 999px;
+  border-radius: var(--doc-radius-small);
   color: var(--doc-ink-muted);
   cursor: pointer;
   display: inline-flex;
@@ -788,7 +754,7 @@ strong {
 kbd {
   background: var(--doc-glass-strong);
   border: 1px solid var(--doc-line);
-  border-radius: 6px;
+  border-radius: 4px;
   color: var(--doc-ink-muted);
   font-family: var(--uf-font-mono);
   font-size: 0.72rem;
@@ -797,7 +763,7 @@ kbd {
 }
 
 .search-button kbd {
-  border-radius: 999px;
+  border-radius: var(--doc-radius-small);
 }
 
 .search {
@@ -863,7 +829,7 @@ kbd {
 .search-close {
   background: var(--doc-glass-strong);
   border: 1px solid var(--doc-line);
-  border-radius: 6px;
+  border-radius: 4px;
   color: var(--doc-ink-muted);
   cursor: pointer;
   font-family: var(--uf-font-mono);
@@ -1007,7 +973,7 @@ kbd {
 /* The page's declared capability status: a tag above the running head. */
 .page-readiness {
   background: var(--doc-inset);
-  border-radius: 999px;
+  border-radius: var(--doc-radius-small);
   color: var(--doc-ink-muted);
   display: inline-block;
   font-size: 0.76rem;
@@ -1027,7 +993,7 @@ kbd {
 /* The way down to the contents, for a phone, where they follow the article. */
 .prose .to-contents {
   background: var(--doc-inset);
-  border-radius: 999px;
+  border-radius: var(--doc-radius-small);
   color: var(--doc-ink-muted);
   display: inline-block;
   font-size: 0.78rem;
@@ -1116,7 +1082,7 @@ samp {
 
 :not(pre) > code {
   background: var(--doc-inset);
-  border-radius: 6px;
+  border-radius: 4px;
   padding: 0.1em 0.36em;
   white-space: nowrap;
 }
@@ -1141,7 +1107,7 @@ pre,
 .copy {
   background: var(--doc-glass-strong);
   border: 1px solid var(--doc-line);
-  border-radius: 999px;
+  border-radius: var(--doc-radius-small);
   color: var(--doc-ink-muted);
   cursor: pointer;
   font-family: var(--uf-font-body);
@@ -1192,7 +1158,7 @@ pre code {
 }
 
 .command::before {
-  color: var(--doc-accent);
+  color: var(--doc-ink-faint);
   content: "$";
   flex: none;
   font-family: var(--uf-font-mono);
@@ -1283,23 +1249,13 @@ tbody tr + tr :is(td, th) {
 
 .goal-status {
   background: var(--doc-inset);
-  border-radius: 999px;
+  border-radius: var(--doc-radius-small);
   color: var(--doc-ink-muted);
   font-size: 0.72rem;
   font-weight: 620;
   line-height: 1;
   padding: 0.3rem 0.6rem;
   white-space: nowrap;
-}
-
-.goal-status[data-status="implemented"] {
-  background: var(--doc-good-soft);
-  color: var(--doc-good);
-}
-
-.goal-status[data-status="experimental"] {
-  background: var(--doc-warn-soft);
-  color: var(--doc-warn);
 }
 
 /* ------------------------------------------------------------------ *
@@ -1357,7 +1313,7 @@ tbody tr + tr :is(td, th) {
 .hero-actions a {
   align-items: center;
   background: var(--doc-inset);
-  border-radius: 999px;
+  border-radius: var(--doc-radius-small);
   color: var(--doc-ink);
   display: inline-flex;
   font-weight: 620;
@@ -1377,7 +1333,7 @@ tbody tr + tr :is(td, th) {
 }
 
 .hero-actions .hero-primary:hover {
-  background: color-mix(in srgb, var(--doc-accent) 86%, var(--doc-ink));
+  background: color-mix(in oklab, var(--doc-accent) 85%, var(--doc-ink));
 }
 
 .tile-install h2 {
@@ -1418,9 +1374,9 @@ tbody tr + tr :is(td, th) {
 }
 
 .tile-notice strong {
-  background: var(--doc-warn-soft);
-  border-radius: 999px;
-  color: var(--doc-warn);
+  background: var(--doc-inset-hover);
+  border-radius: var(--doc-radius-small);
+  color: var(--doc-ink);
   font-size: 0.75rem;
   font-weight: 650;
   padding: 0.25rem 0.65rem;
@@ -1551,7 +1507,7 @@ tbody tr + tr :is(td, th) {
 .goals .goal-steps a,
 .paths-featured a {
   background: var(--doc-inset);
-  border-radius: 999px;
+  border-radius: var(--doc-radius-small);
   color: var(--doc-ink);
   display: inline-block;
   font-size: 0.84rem;
@@ -1812,7 +1768,7 @@ tbody tr + tr :is(td, th) {
 .theme-toggle {
   background: var(--doc-inset);
   border: 0;
-  border-radius: 999px;
+  border-radius: var(--doc-radius-small);
   color: var(--doc-ink-muted);
   cursor: pointer;
   font: inherit;
@@ -2030,7 +1986,7 @@ tbody tr + tr :is(td, th) {
 
   :root {
     --doc-gap: 0.65rem;
-    --doc-radius: 16px;
+    --doc-radius: 8px;
     --doc-below-head: 1rem;
   }
 
