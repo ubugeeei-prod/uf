@@ -84,54 +84,6 @@ function latestModule(url: string): ?ModuleNamespace {
   return registry.get(new URL(url, window.location.href).pathname);
 }
 
-/** Chunk loads that have not settled, by the order they started in. */
-const pendingLoads: Map<number, Promise<void>> = new Map();
-
-/** How many chunk loads this page has started. */
-let loadsStarted = 0;
-
-/**
- * A wait for the client modules one payload named, loaded and known to
- * React's client.
- *
- * A payload's root resolves before the client components inside it: React's
- * client hands each reference to `parcelRequire.load`, gets a promise back
- * even for a chunk this page already ran, and renders the reference as a lazy
- * component until that promise settles. A navigation commits inside a view
- * transition with `flushSync`, and a lazy component read in a synchronous
- * render suspends to the nearest `<Suspense>` — for a layout's own client
- * component, that is a boundary around the whole page, so the page went blank
- * for a frame on every navigation. Waiting here first means the commit finds
- * every component it needs already loaded.
- *
- * The loads are the payload's own: the ones started between its fetch and the
- * first time it is waited for. A payload kept from an earlier visit was waited
- * for then, so going back to it does not wait on a slow chunk that a newer,
- * abandoned navigation asked for.
- *
- * The wait ends with a task rather than a microtask: React learns a chunk has
- * loaded from its own `then` on the loads, and a task runs only after every
- * pending `then` has.
- */
-function clientModulesLoaded(first: number): () => Promise<void> {
-  let last: ?number = null;
-  return async () => {
-    const end = last ?? loadsStarted;
-    last = end;
-    if (end === first) {
-      return;
-    }
-    const mine = () =>
-      [...pendingLoads].filter(([order]) => order >= first && order < end).map(([, load]) => load);
-    for (let loads = mine(); loads.length > 0; loads = mine()) {
-      await Promise.allSettled(loads);
-    }
-    await new Promise((resolve) => {
-      setTimeout(resolve, 0);
-    });
-  };
-}
-
 /**
  * Install the module hook React's Flight client resolves references through.
  *
@@ -169,17 +121,9 @@ export function installBrowserModules(): void {
     // A chunk the payload names, known only at run time and checked to be on
     // this origin above; Flow types only a literal specifier.
     // $FlowFixMe[unsupported-syntax]
-    const load = import(target.href).then((namespace: ModuleNamespace) => {
+    return import(target.href).then((namespace: ModuleNamespace) => {
       loaded.set(url, namespace);
     });
-    const order = loadsStarted;
-    loadsStarted += 1;
-    pendingLoads.set(order, load);
-    const settled = () => {
-      pendingLoads.delete(order);
-    };
-    load.then(settled, settled);
-    return load;
   };
   parcelRequire.extendImportMap = (): void => {
     throw new Error("@uniflowed/router: a payload asked for an import map, which uf never writes");
@@ -304,7 +248,6 @@ export async function fetchFlight(
   // document load: too old a React is not a network failure, and a navigation
   // that quietly reloaded the page would hide it.
   requireServerComponentsReact(ENTRY);
-  const first = loadsStarted;
   // With the page's build, so a server on another one refuses the request
   // rather than answering with a payload that names chunks this page does not
   // have. The refusal is not a payload, so it becomes a document load below.
@@ -350,10 +293,9 @@ export async function fetchFlight(
     return { kind: "document", url: document == null ? url : `${document}${landed.search}` };
   }
   return {
-    kind         : "flight",
-    url          : `${document}${landed.search}`,
-    root         : createFromFetch(Promise.resolve(payload)),
-    modulesLoaded: clientModulesLoaded(first),
+    kind: "flight",
+    url : `${document}${landed.search}`,
+    root: createFromFetch(Promise.resolve(payload)),
   };
 }
 

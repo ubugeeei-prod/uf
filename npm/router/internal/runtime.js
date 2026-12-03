@@ -85,6 +85,7 @@ import {
   type RouteState,
   routeState,
 } from "./flight.js";
+import { shellLoaded } from "./flight-shell.js";
 import { Head } from "./head.js";
 import {
   failedOnAMissingChunk,
@@ -219,8 +220,9 @@ export { installStaleTime } from "./navigation-cache.js";
 // previous page up until it resolves. Its modules and its loader are already
 // finished by this point — `resolveMatch` awaited both — so what is left is a
 // component suspending on something else, and it degrades to the fallback the
-// project wrote for exactly that. A payload's client components are awaited
-// the same way, through `modulesLoaded`, before its commit.
+// project wrote for exactly that. A payload's shell — everything outside a
+// `<Suspense>`, client components included — is awaited the same way before
+// its commit; see `./flight-shell.js`.
 //
 // # Why not React's `<ViewTransition>`
 //
@@ -1301,10 +1303,9 @@ component FlightRouter(flight: Promise<FlightRoot>, children: React.Node) {
       }
       const payload = fetched.root;
       const nextRoot = await payload;
-      // The commit below is synchronous, so a client component still loading
-      // would blank its whole boundary for a frame. See `clientModulesLoaded`
-      // in `./flight-browser.js`.
-      await fetched.modulesLoaded?.();
+      // The commit below is synchronous, so a part of the page still on its
+      // way would blank its whole boundary. See `./flight-shell.js`.
+      await shellLoaded(nextRoot.tree);
       if (started !== latest.current) {
         return;
       }
@@ -1409,8 +1410,8 @@ component FlightRouter(flight: Promise<FlightRoot>, children: React.Node) {
                 window.location.reload();
                 return;
               }
-              // As for a click: see `clientModulesLoaded` in `./flight-browser.js`.
-              await fetched.modulesLoaded?.();
+              // As for a click: see `./flight-shell.js`.
+              await shellLoaded(nextRoot.tree);
               if (started !== latest.current) {
                 return;
               }
