@@ -200,6 +200,7 @@ which was a different failure. The rules below are the middle.
 spectrum. The interface defaults take brand's type and spacing scales, but
 none of its colours or corners.
 
-The documentation site takes brand's type and its mark, and nothing else: it
-is tiles of glass over a stone ground with one jade accent, and its own rules
-are written at the top of `docs/app/_design/site.css`.
+The documentation site uses brand as it is: its type, its mark, and its
+colours — mist and ink, slate, the blue as the accent, the four spectrum
+colours behind the glass, and its success, warning and danger. It adds no
+colour of its own; `docs/app/_design/site.css` says which token goes where.

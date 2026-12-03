@@ -15,59 +15,135 @@
  *   - an *inset* tile sits inside a glass one: a flat tint, no blur, no
  *     shadow (`--doc-inset`). Glass inside glass only muddies the blur.
  *
- * The palette is mineral rather than electric: a stone ground, near-black
- * ink, one jade accent for what can be acted on, and three soft fields —
- * jade, citron, sky — behind everything for the glass to pick up. Status
- * colours are a green, an amber and a brick red, each always beside a word.
- * Violet, indigo and magenta are left out on purpose.
+ * There is no palette of this site's own. Every colour is one of the brand's
+ * tokens in `brand/tokens.css` (`--uf-color-*`), at full strength or mixed
+ * with another token or with transparency: mist and ink for the ground and
+ * the text, slate for secondary text, blue for what can be acted on, the
+ * brand's cyan, blue, violet and magenta as the fields behind the glass, and
+ * the brand's success, warning and danger for status. A brand change moves
+ * the site without editing this file.
  *
  * Light and dark are the same declarations: every colour is a `light-dark()`
  * pair, and `color-scheme` on the root picks one. `data-theme` (written by
  * `theme.js` before first paint) pins the scheme; without it the system
  * decides.
  *
- * Fonts come from `brand/tokens.css` (`--uf-font-*`); everything else this
- * site needs is declared here under `--doc-*`.
+ * Fonts come from `brand/tokens.css` too (`--uf-font-*`). What this file adds
+ * under `--doc-*` is only which token goes where.
  */
 
 :root {
   color-scheme: light dark;
 
-  /* The ground, and the fields of colour that sit on it. */
-  --doc-canvas: light-dark(#e7eae5, #0a0e0d);
-  --doc-field-jade: light-dark(#a9d8c4, #0e4537);
-  --doc-field-citron: light-dark(#ece3a2, #3d3a12);
-  --doc-field-sky: light-dark(#b7d2e6, #0f2f45);
+  /* Shorthands for the brand tokens, so the mixes below stay readable. */
+  --doc-mist: var(--uf-color-mist-50);
+  --doc-night: var(--uf-color-ink-900);
+
+  /* The ground, and the brand's spectrum lying on it for the glass to pick up. */
+  --doc-canvas: light-dark(var(--doc-mist), var(--doc-night));
+  --doc-field-cyan: light-dark(
+    color-mix(in srgb, var(--uf-color-cyan-500) 26%, transparent),
+    color-mix(in srgb, var(--uf-color-cyan-500) 18%, transparent)
+  );
+  --doc-field-blue: color-mix(in srgb, var(--uf-color-blue-500) 20%, transparent);
+  --doc-field-violet: color-mix(in srgb, var(--uf-color-violet-500) 16%, transparent);
+  --doc-field-magenta: light-dark(
+    color-mix(in srgb, var(--uf-color-magenta-500) 14%, transparent),
+    color-mix(in srgb, var(--uf-color-magenta-500) 12%, transparent)
+  );
 
   /* Ink. */
-  --doc-ink: light-dark(#111513, #e6ece8);
-  --doc-ink-muted: light-dark(#454d48, #a3aea8);
-  --doc-ink-faint: light-dark(#5f6862, #7f8a84);
+  --doc-ink: light-dark(var(--doc-night), var(--doc-mist));
+  --doc-ink-muted: light-dark(
+    var(--uf-color-slate-600),
+    color-mix(in oklab, var(--doc-mist) 70%, var(--doc-night))
+  );
+  --doc-ink-faint: light-dark(
+    color-mix(in oklab, var(--uf-color-slate-600) 85%, var(--doc-mist)),
+    color-mix(in oklab, var(--doc-mist) 55%, var(--doc-night))
+  );
 
-  /* The one accent: links, the current page, the primary action. */
-  --doc-accent: light-dark(#086b57, #6fd8b8);
-  --doc-accent-soft: light-dark(rgb(8 107 87 / 0.11), rgb(111 216 184 / 0.13));
-  --doc-on-accent: light-dark(#ffffff, #06231c);
+  /* The brand blue: links, the current page, the primary action. Deepened
+     toward ink on a light ground and lifted toward mist on a dark one, so
+     text in it can be read. */
+  --doc-accent: light-dark(
+    color-mix(in oklab, var(--uf-color-blue-500) 82%, var(--doc-night)),
+    color-mix(in oklab, var(--uf-color-blue-500) 72%, var(--doc-mist))
+  );
+  --doc-accent-soft: light-dark(
+    color-mix(in srgb, var(--uf-color-blue-500) 11%, transparent),
+    color-mix(in srgb, var(--uf-color-blue-500) 18%, transparent)
+  );
+  --doc-on-accent: light-dark(var(--doc-mist), var(--doc-night));
 
-  /* Status, always beside a word. */
-  --doc-good: light-dark(#17703f, #6fd29a);
-  --doc-good-soft: light-dark(rgb(23 112 63 / 0.11), rgb(111 210 154 / 0.13));
-  --doc-warn: light-dark(#7c5300, #e6b75a);
-  --doc-warn-soft: light-dark(rgb(176 124 0 / 0.13), rgb(230 183 90 / 0.13));
-  --doc-bad: light-dark(#a8261b, #f0907f);
+  /* Status, always beside a word: the brand's success, warning and danger. */
+  --doc-good: light-dark(
+    color-mix(in oklab, var(--uf-color-success-500) 50%, var(--doc-night)),
+    var(--uf-color-success-500)
+  );
+  --doc-good-soft: light-dark(
+    color-mix(in srgb, var(--uf-color-success-500) 16%, transparent),
+    color-mix(in srgb, var(--uf-color-success-500) 14%, transparent)
+  );
+  --doc-warn: light-dark(
+    color-mix(in oklab, var(--uf-color-warning-500) 55%, var(--doc-night)),
+    var(--uf-color-warning-500)
+  );
+  --doc-warn-soft: light-dark(
+    color-mix(in srgb, var(--uf-color-warning-500) 16%, transparent),
+    color-mix(in srgb, var(--uf-color-warning-500) 14%, transparent)
+  );
+  --doc-bad: light-dark(
+    color-mix(in oklab, var(--uf-color-danger-500) 75%, var(--doc-night)),
+    var(--uf-color-danger-500)
+  );
 
-  /* Surfaces. */
-  --doc-glass: light-dark(rgb(255 255 255 / 0.56), rgb(22 29 27 / 0.58));
-  --doc-glass-strong: light-dark(rgb(250 251 249 / 0.86), rgb(20 26 24 / 0.9));
-  --doc-edge: light-dark(rgb(255 255 255 / 0.85), rgb(255 255 255 / 0.07));
-  --doc-outline: light-dark(rgb(17 21 19 / 0.07), rgb(255 255 255 / 0.06));
-  --doc-inset: light-dark(rgb(17 21 19 / 0.045), rgb(255 255 255 / 0.045));
-  --doc-inset-hover: light-dark(rgb(17 21 19 / 0.075), rgb(255 255 255 / 0.08));
-  --doc-line: light-dark(rgb(17 21 19 / 0.08), rgb(255 255 255 / 0.07));
-  --doc-code-ground: light-dark(rgb(17 21 19 / 0.045), rgb(0 0 0 / 0.28));
-  --doc-selection: light-dark(rgb(8 107 87 / 0.2), rgb(111 216 184 / 0.25));
-  --doc-shadow: light-dark(0 1px 1px rgb(17 21 19 / 0.03), 0 1px 1px rgb(0 0 0 / 0.2));
-  --doc-lift: light-dark(rgb(30 45 38 / 0.14), rgb(0 0 0 / 0.45));
+  /* Surfaces: mist and ink at less than full strength. */
+  --doc-glass: light-dark(
+    color-mix(in srgb, var(--doc-mist) 62%, transparent),
+    color-mix(in srgb, var(--doc-night) 60%, transparent)
+  );
+  --doc-glass-strong: light-dark(
+    color-mix(in srgb, var(--doc-mist) 90%, transparent),
+    color-mix(in srgb, var(--doc-night) 90%, transparent)
+  );
+  --doc-edge: light-dark(
+    color-mix(in srgb, var(--doc-mist) 90%, transparent),
+    color-mix(in srgb, var(--doc-mist) 7%, transparent)
+  );
+  --doc-outline: light-dark(
+    color-mix(in srgb, var(--doc-night) 7%, transparent),
+    color-mix(in srgb, var(--doc-mist) 7%, transparent)
+  );
+  --doc-inset: light-dark(
+    color-mix(in srgb, var(--doc-night) 4.5%, transparent),
+    color-mix(in srgb, var(--doc-mist) 5%, transparent)
+  );
+  --doc-inset-hover: light-dark(
+    color-mix(in srgb, var(--doc-night) 7.5%, transparent),
+    color-mix(in srgb, var(--doc-mist) 9%, transparent)
+  );
+  --doc-line: light-dark(
+    color-mix(in srgb, var(--doc-night) 8%, transparent),
+    color-mix(in srgb, var(--doc-mist) 8%, transparent)
+  );
+  --doc-code-ground: light-dark(
+    color-mix(in srgb, var(--doc-night) 4.5%, transparent),
+    color-mix(in srgb, var(--doc-mist) 5%, transparent)
+  );
+  --doc-selection: light-dark(
+    color-mix(in srgb, var(--uf-color-blue-500) 22%, transparent),
+    color-mix(in srgb, var(--uf-color-blue-500) 35%, transparent)
+  );
+  --doc-shadow: 0 1px 1px
+    light-dark(
+      color-mix(in srgb, var(--doc-night) 4%, transparent),
+      color-mix(in srgb, var(--doc-night) 30%, transparent)
+    );
+  --doc-lift: light-dark(
+    color-mix(in srgb, var(--doc-night) 16%, transparent),
+    color-mix(in srgb, var(--doc-night) 60%, transparent)
+  );
 
   --doc-blur: blur(22px) saturate(1.5);
   --doc-radius: 20px;
@@ -114,13 +190,14 @@ body {
 }
 
 /* The field behind the glass. Fixed, so the tiles move over it as the page
-   scrolls and the blur has something to change against. Three soft areas of
-   colour, nothing drawn. */
+   scrolls and the blur has something to change against: the brand's four
+   colours, in the order of its gradient, as soft areas at the corners. */
 body::before {
   background:
-    radial-gradient(60vmax 46vmax at 6% -6%, var(--doc-field-jade), transparent 70%),
-    radial-gradient(52vmax 42vmax at 104% 28%, var(--doc-field-sky), transparent 72%),
-    radial-gradient(58vmax 40vmax at 38% 108%, var(--doc-field-citron), transparent 70%);
+    radial-gradient(56vmax 44vmax at 0% 0%, var(--doc-field-cyan), transparent 70%),
+    radial-gradient(52vmax 42vmax at 100% 18%, var(--doc-field-blue), transparent 70%),
+    radial-gradient(54vmax 40vmax at 100% 100%, var(--doc-field-violet), transparent 70%),
+    radial-gradient(50vmax 40vmax at 0% 96%, var(--doc-field-magenta), transparent 70%);
   content: "";
   inset: 0;
   pointer-events: none;
@@ -742,7 +819,10 @@ kbd {
 .search::backdrop {
   -webkit-backdrop-filter: blur(6px);
   backdrop-filter: blur(6px);
-  background: light-dark(rgb(30 40 35 / 0.18), rgb(0 0 0 / 0.45));
+  background: light-dark(
+    color-mix(in srgb, var(--doc-night) 20%, transparent),
+    color-mix(in srgb, var(--doc-night) 55%, transparent)
+  );
 }
 
 .search-panel {
