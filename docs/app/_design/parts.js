@@ -2,9 +2,9 @@
 //
 // The pieces the documentation is built from.
 //
-// Every one of them is a rule, a line of type, or a table. There are no cards
-// and no shadows on this site: if a horizontal rule and a bordered box would
-// both work, it is the rule. See `seam.css` for why.
+// A region of a page is a tile, and a thing inside a region is an inset tile
+// or a tag. There are no rules between rows, no numbered badges and no drawn
+// arrows: order is the order on the page. See `site.css` for why.
 
 import * as React from "@uniflowed/react";
 import { Link, useRoute } from "@uniflowed/router";
@@ -17,8 +17,8 @@ import { currentHref, featuredIn, openSectionFor, readinessFor, sections } from 
 import type { Entry, Section } from "./nav.js";
 
 /**
- * The small mono label above a heading that says what kind of page follows —
- * the running head of a manual, not decoration.
+ * The small label above a heading that says which part of the manual a page
+ * is in — the running head of a manual, not decoration.
  */
 export component Eyebrow(children: React.Node) {
   return <p className="eyebrow">{children}</p>;
@@ -97,49 +97,62 @@ export component ManualNav() {
 }
 
 /**
- * The home page's choice of path: one row per section, the question its
- * reader arrives with, the landing page that answers it, and the pages most
- * of its readers open first.
+ * The home page's way into the manual: one entry per section, its name as a
+ * link to its landing page and the one line that says whether it is the
+ * right one. Nothing else — the pages inside a section are on its landing
+ * page, a click away.
  *
- * A definition list, because that is what this is — a question and where it
- * is answered. It is generated from `nav.js`, so the home page cannot offer a
- * path the manual does not have or leave out one it does, and a featured page
- * is always one its section lists.
+ * Generated from `nav.js`, so the home page cannot offer a section the
+ * manual does not have or leave out one it does.
  */
 export component ReaderPaths() {
   return (
-    <dl className="paths">
-      {sections.map((section) => {
-        const featured = featuredIn(section);
-        return (
-          <div key={section.title}>
-            <dt>{section.question}</dt>
-            <dd>
-              <Link to={section.landing.href}>{section.title}</Link>
-              <span>{section.landing.blurb}</span>
-              {featured.length > 0 ? (
-                <ul className="paths-featured" aria-label={`${section.title}: most read`}>
-                  {featured.map((page) => (
-                    <li key={page.href}>
-                      <Link to={page.href}>{page.title}</Link>
-                    </li>
-                  ))}
-                </ul>
-              ) : null}
-            </dd>
-          </div>
-        );
-      })}
-    </dl>
+    <ul className="home-list">
+      {sections.map((section) => (
+        <li key={section.title}>
+          <Link to={section.landing.href}>{section.title}</Link>
+          <span>{section.landing.blurb}</span>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+/**
+ * The home page's short version of the goals: the goals marked `onHome`, each
+ * as its title — a link to the first page of its path — and the one line
+ * saying what the reader has at the end. A goal that is not `Implemented`
+ * says so beside its title; the whole map, with every step, is a link away.
+ */
+export component HomeGoals() {
+  return (
+    <>
+      <ul className="home-list">
+        {goals
+          .filter((goal) => goal.onHome)
+          .map((goal) => (
+            <li key={goal.title}>
+              <Link to={goal.steps[0].href}>{goal.title}</Link>
+              {goal.status === "Implemented" ? null : (
+                <span className="home-list-status">{goal.status}</span>
+              )}
+              <span>{goal.outcome.replaceAll("`", "")}</span>
+            </li>
+          ))}
+      </ul>
+      <p className="home-more">
+        <Link to="/guide/goals">Every goal, with the pages to read for each</Link>
+      </p>
+    </>
   );
 }
 
 /**
  * The top of a section's landing page: the three to five pages most of its
- * readers open first, as a grid a reader takes in at a glance, with the first
- * marked as the place to start. The full list in reading order follows it on
- * the page; this is not a second copy of that list but the part of it that
- * matters most, which a flat numbered list cannot show.
+ * readers open first, as tiles a reader takes in at a glance. The first is the
+ * place to start, and is drawn as the wide tile across the top of the grid
+ * rather than labelled. The full list in reading order follows it on the page;
+ * this is not a second copy of that list but the part of it that matters most.
  *
  * `section` is the section's title, and a title nothing matches fails the
  * build the same way `SectionContents` does.
@@ -149,10 +162,9 @@ export component SectionLead(section: string) {
 
   return (
     <ol className="lead-links">
-      {featured.map((page, index) => (
+      {featured.map((page) => (
         <li key={page.href}>
           <Link to={page.href}>
-            {index === 0 ? <span className="lead-links-first">Start here</span> : null}
             <strong>{page.title}</strong>
             <span>{page.blurb}</span>
           </Link>
@@ -163,7 +175,9 @@ export component SectionLead(section: string) {
 }
 
 /**
- * A section's pages, in reading order, on that section's landing page.
+ * A section's pages, in reading order, on that section's landing page: a grid
+ * of small tiles, read left to right. The list is still an `ol`, so a screen
+ * reader hears the order as well.
  *
  * Rendered from `nav.js` rather than written out on each landing page, so a
  * page added to a section is on its landing page by construction, and the
@@ -211,19 +225,13 @@ export component PageTurn(previous: ?Entry, next: ?Entry) {
       {previous != null ? (
         <Link to={previous.href} rel="prev" className="page-turn-previous">
           <span className="page-turn-label">Previous</span>
-          <span>
-            <span aria-hidden="true">← </span>
-            {previous.title}
-          </span>
+          <span>{previous.title}</span>
         </Link>
       ) : null}
       {next != null ? (
         <Link to={next.href} rel="next" className="page-turn-next">
           <span className="page-turn-label">Next</span>
-          <span>
-            {next.title}
-            <span aria-hidden="true"> →</span>
-          </span>
+          <span>{next.title}</span>
         </Link>
       ) : null}
     </nav>
@@ -250,38 +258,28 @@ export component PageSource(file: string) {
 }
 
 /**
- * What a reader can do, and the pages that get them there: one row per goal
- * in `goals.js`, its status in words, and its path as numbered links.
+ * What a reader can do, and the pages that get them there: one entry per goal
+ * in `goals.js`, its status in words, and its path as a row of links.
  *
  * A list of lists rather than a drawing, because that is what it is and what a
  * screen reader should hear — a goal, whether it works, and the steps in
- * order. The arrows between steps are CSS, so they are not read out, and the
- * status is a word as well as a colour. `compact` is the home page's version:
- * only the goals marked `onHome`, without the outcome line, and a link to the
- * whole map.
+ * order. The steps are an `ol`, so the order is announced; on screen it is
+ * simply the order they are written in, without numbers or arrows. The status
+ * is a word in a tag. The home page shows a shorter version, `HomeGoals`.
  */
-export component GoalMap(compact: boolean = false) {
-  const shown = compact ? goals.filter((goal) => goal.onHome) : goals;
-
+export component GoalMap() {
   return (
-    <div className={compact ? "goals goals-compact" : "goals"}>
+    <div className="goals">
       <ol className="goals-list">
-        {shown.map((goal) => (
-          <GoalRow key={goal.title} goal={goal} compact={compact} />
+        {goals.map((goal) => (
+          <GoalRow key={goal.title} goal={goal} />
         ))}
       </ol>
-      {compact ? (
-        <p className="goals-more">
-          <Link to="/guide/goals">
-            Every goal, with what each path covers <span aria-hidden="true">→</span>
-          </Link>
-        </p>
-      ) : null}
     </div>
   );
 }
 
-component GoalRow(goal: Goal, compact: boolean) {
+component GoalRow(goal: Goal) {
   return (
     <li className="goal">
       <div className="goal-head">
@@ -290,15 +288,11 @@ component GoalRow(goal: Goal, compact: boolean) {
           {goal.status}
         </span>
       </div>
-      {compact ? null : <p className="goal-outcome">{goal.outcome}</p>}
-      {goal.caveat != null && !compact ? <p className="goal-caveat">{goal.caveat}</p> : null}
+      <p className="goal-outcome">{goal.outcome}</p>
+      {goal.caveat != null ? <p className="goal-caveat">{goal.caveat}</p> : null}
       <ol className="goal-steps" aria-label={`Steps to ${goal.title.toLowerCase()}`}>
-        {goal.steps.map((step, index) => (
+        {goal.steps.map((step) => (
           <li key={step.href + step.label}>
-            {/* The list is already numbered for a screen reader; this is the visible number. */}
-            <span className="goal-step-number" aria-hidden="true">
-              {index + 1}
-            </span>
             <Link to={step.href}>{step.label}</Link>
           </li>
         ))}

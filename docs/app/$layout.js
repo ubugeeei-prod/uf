@@ -12,7 +12,7 @@ import { Suspense } from "@uniflowed/react";
 import { Link, useRoute } from "@uniflowed/router";
 import type { Metadata } from "@uniflowed/router";
 
-import "./_design/seam.css";
+import "./_design/site.css";
 import { SearchDialog } from "./_design/search-dialog.js";
 import { themeBootstrap } from "./_design/theme-static.js";
 import { ThemeToggle } from "./_design/theme.js";
@@ -127,6 +127,12 @@ export component Layout(children: React.Node) {
 
 component Masthead() {
   const { pathname } = useRoute();
+
+  // The home page opens on its hero, with no bar above it; its own links go
+  // to the guide, the reference and the source.
+  if (pathname === "/") {
+    return null;
+  }
 
   return (
     <header className="masthead">

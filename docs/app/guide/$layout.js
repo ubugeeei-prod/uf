@@ -2,7 +2,7 @@
 //
 // The manual.
 //
-// The sidebar, the seam, the prose column and the next-page link. `/guide` and
+// The sidebar, the article tile, the outline and the next-page link. `/guide` and
 // `/reference` both use it; `/reference/$layout.js` re-exports this one
 // rather than copying it, so the two halves of the manual cannot drift apart.
 
@@ -30,14 +30,14 @@ export component Layout(children: React.Node) {
         it — and the contents are still there, below, where "what else is
         there" is the question being asked.
       */}
-      <main className="prose seam" id="content">
+      <main className="prose" id="content">
         {/*
           On a phone the sidebar is below the article, which is right for a
           reader who followed a link here and wrong for one who wants to go
           somewhere else. This is the way down to it, shown only there.
         */}
         <a className="to-contents" href="#manual-nav">
-          All pages <span aria-hidden="true">↓</span>
+          All pages
         </a>
         <PageReadiness pathname={pathname} />
         {children}
