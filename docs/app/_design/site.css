@@ -150,7 +150,7 @@
 
   /* The measure a paragraph is set to. Wider than this and the eye loses
      the line; narrower and code samples wrap for no reason. */
-  --doc-measure: 68ch;
+  --doc-measure: 74ch;
   --doc-gutter: clamp(0.75rem, 2.4vw, 1.75rem);
   /* Where a sticky tile below the masthead comes to rest. */
   --doc-below-head: 5.25rem;
@@ -321,7 +321,7 @@ strong {
 
 .shell {
   margin: 0 auto;
-  max-width: 84rem;
+  max-width: 90rem;
   padding: 0 var(--doc-gutter);
 }
 
