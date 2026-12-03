@@ -41,14 +41,15 @@ describe("waiting for a payload's client modules", () => {
 
     installBrowserModules();
     const fetched = await fetchFlight("/a");
-    if (fetched.kind !== "flight" || fetched.modulesLoaded == null) {
+    const modulesLoaded = fetched.kind === "flight" ? fetched.modulesLoaded : null;
+    if (fetched.kind !== "flight" || modulesLoaded == null) {
       throw new Error("expected a payload that can wait for its modules");
     }
     void fetched.root.catch(() => {});
 
     void globals.parcelRequire.load(url);
     expect(() => globals.parcelRequire(url)).toThrow(/before it loaded/);
-    await fetched.modulesLoaded();
+    await modulesLoaded();
     expect(globals.parcelRequire(url).Nav).toBe("nav");
 
     fs.rmSync(root, { force: true, recursive: true });
