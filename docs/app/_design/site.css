@@ -184,8 +184,6 @@ body {
 .prose,
 .outline,
 .home .tile,
-.home .goal,
-.home .paths > div,
 .not-found {
   -webkit-backdrop-filter: var(--doc-blur);
   backdrop-filter: var(--doc-blur);
@@ -1012,27 +1010,23 @@ kbd {
    next on the right, each with a small label saying which it is. */
 .page-turn {
   display: grid;
-  gap: 0.75rem;
+  gap: 1rem;
   grid-template-columns: 1fr 1fr;
-  margin-top: 3.5rem;
+  margin-top: 4rem;
 }
 
 .page-turn a {
-  background: var(--doc-inset);
-  border-radius: var(--doc-radius-inner);
   color: var(--doc-ink);
   display: grid;
   font-family: var(--uf-font-display);
-  font-size: 1.02rem;
+  font-size: 1.05rem;
   font-weight: 620;
   gap: 0.15rem;
   letter-spacing: -0.015em;
-  padding: 0.9rem 1.1rem 1rem;
   text-decoration: none;
 }
 
 .page-turn a:hover {
-  background: var(--doc-accent-soft);
   color: var(--doc-accent);
 }
 
@@ -1259,47 +1253,58 @@ tbody tr + tr :is(td, th) {
 }
 
 /* ------------------------------------------------------------------ *
- * Home: a bento of tiles
+ * Home
  * ------------------------------------------------------------------ */
 
+/* The home page has no masthead: the hero is the top of the page, open on the
+   ground rather than in a tile, with the mark beside it at size. Below it are
+   three tiles and no more — install, goals, and the parts of the manual. */
 .home {
-  padding-top: var(--doc-gap);
-}
-
-.home-top {
   display: grid;
   gap: var(--doc-gap);
   grid-template-columns: minmax(0, 1fr);
 }
 
-@media (min-width: 60rem) {
-  .home-top {
-    grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
-  }
-
-  .tile-notice {
-    grid-column: 1 / -1;
-  }
-}
-
-.home .tile {
-  padding: var(--doc-pad);
-}
-
-.tile-hero {
-  align-content: center;
+.hero {
+  align-items: center;
   display: grid;
+  gap: 2rem 3rem;
+  grid-template-columns: minmax(0, 1fr);
+  padding: clamp(2.5rem, 7vw, 6rem) clamp(0.25rem, 2vw, 1.5rem) clamp(2rem, 5vw, 4rem);
 }
 
-.tile-hero h1 {
-  font-size: clamp(2.1rem, 1.3rem + 2.6vw, 3.4rem);
-  line-height: 1.08;
-  max-width: 16ch;
+@media (min-width: 52rem) {
+  .hero {
+    grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+  }
 }
 
-.tile-hero .lede {
-  font-size: 1.2rem;
-  margin-top: 1.25rem;
+/* The mark is the one place on the site the brand is stated at size. Above
+   the copy on a narrow screen, beside it on a wide one. The width here and
+   the `sizes` attribute on the element have to agree, or the browser picks
+   its file from the wrong number. */
+.hero-mark {
+  height: auto;
+  justify-self: center;
+  max-width: 100%;
+  width: clamp(12rem, 55vw, 30rem);
+}
+
+@media (max-width: 51.99rem) {
+  .hero-mark {
+    grid-row: 1;
+  }
+}
+
+.hero h1 {
+  font-size: clamp(2.3rem, 1.4rem + 3vw, 4rem);
+  line-height: 1.05;
+  max-width: 15ch;
+}
+
+.hero .lede {
+  font-size: 1.22rem;
+  margin-top: 1.4rem;
   max-width: 44ch;
 }
 
@@ -1307,7 +1312,7 @@ tbody tr + tr :is(td, th) {
   display: flex;
   flex-wrap: wrap;
   gap: 0.6rem;
-  margin-top: 1.75rem;
+  margin-top: 2rem;
 }
 
 .hero-actions a {
@@ -1336,136 +1341,80 @@ tbody tr + tr :is(td, th) {
   background: color-mix(in oklab, var(--doc-accent) 85%, var(--doc-ink));
 }
 
-.tile-install h2 {
-  font-size: 1.15rem;
-  margin: 0 0 0.9rem;
-}
-
-.tile-install p {
+/* The one thing a visitor must know before trying anything, as a sentence
+   under the actions rather than a box of its own. */
+.hero-note {
   color: var(--doc-ink-muted);
-  font-size: 0.95rem;
-  margin: 1rem 0 0.5rem;
+  font-size: 0.9rem;
+  margin: 1.5rem 0 0;
+  max-width: 52ch;
 }
 
-.tile-install h2 + p {
+.hero-note strong {
+  color: var(--doc-ink);
+}
+
+.home .tile {
+  padding: var(--doc-pad);
+}
+
+.home .tile > h2 {
+  font-size: 1.35rem;
+  margin: 0 0 0.35rem;
+}
+
+.home .tile > p {
+  color: var(--doc-ink-muted);
+  margin: 0 0 1.5rem;
+  max-width: var(--doc-measure);
+}
+
+/* Install: the commands in a column beside the sentences that introduce
+   them, on a wide screen. */
+.home-install .command {
+  margin: 0.4rem 0;
+  max-width: 44rem;
+}
+
+.home .home-install > p {
+  margin: 1.1rem 0 0.4rem;
+}
+
+.home .home-install > h2 + p {
   margin-top: 0;
 }
 
-.tile-install .command {
-  margin: 0.4rem 0;
-}
-
-.tile-install p:last-child {
-  margin: 1.1rem 0 0;
-}
-
-/* The one thing a visitor must know before trying anything. */
-.tile-notice {
-  align-items: center;
-  color: var(--doc-ink-muted);
-  display: flex;
-  flex-wrap: wrap;
-  font-size: 0.95rem;
-  gap: 0.5rem 0.9rem;
-}
-
-.home .tile.tile-notice {
-  padding-block: 0.9rem;
-}
-
-.tile-notice strong {
-  background: var(--doc-inset-hover);
-  border-radius: var(--doc-radius-small);
-  color: var(--doc-ink);
-  font-size: 0.75rem;
-  font-weight: 650;
-  padding: 0.25rem 0.65rem;
-}
-
-.home-section {
-  margin-top: 3.5rem;
-}
-
-.home-section > h2 {
-  margin: 0 0 0.35rem;
-  padding-inline: 0.25rem;
-}
-
-.home-section > p {
-  color: var(--doc-ink-muted);
-  margin: 0 0 1.25rem;
-  max-width: var(--doc-measure);
-  padding-inline: 0.25rem;
-}
-
 /* ------------------------------------------------------------------ *
- * Goals: one tile each
+ * Goals: one entry each, set apart by space
  * ------------------------------------------------------------------ */
 
 .goals .goals-list {
   display: grid;
-  gap: var(--doc-gap);
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 19rem), 1fr));
+  gap: 2rem 2.5rem;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 18rem), 1fr));
   list-style: none;
   margin: 0;
   padding: 0;
 }
 
 .prose .goals .goals-list {
-  gap: 0.75rem;
-  margin-top: 1.5rem;
-}
-
-/* The home page's goals and paths are a bento with no gaps in it: fixed
-   columns chosen for how many tiles there are (nine goals, seven parts of the
-   manual), the first tile widened where that closes the last row. */
-@media (min-width: 48rem) {
-  .home .goals .goals-list,
-  .home .paths {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-
-  .home .goals .goals-list > :first-child,
-  .home .paths > :first-child {
-    grid-column: span 2;
-  }
-}
-
-@media (min-width: 72rem) {
-  .home .goals .goals-list {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
-
-  .home .goals .goals-list > :first-child {
-    grid-column: auto;
-  }
-
-  .home .paths {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-  }
+  margin-top: 2rem;
 }
 
 .goals .goals-list > .goal {
   align-content: start;
   display: grid;
-  gap: 0.6rem;
+  gap: 0.5rem;
   margin: 0;
-  padding: 1.15rem 1.25rem 1.25rem;
 }
 
-/* Inside the article a goal is an inset tile, not a second pane of glass. */
-.prose .goal {
-  background: var(--doc-inset);
-  border-radius: var(--doc-radius-inner);
-}
-
-/* The status tag sits above the title, so a long title has the tile's whole
-   width rather than wrapping around the tag. */
+/* The status tag sits above the title, so a long title has the whole column
+   rather than wrapping around the tag. */
 .goal-head {
   align-items: start;
   display: flex;
   flex-direction: column-reverse;
-  gap: 0.55rem;
+  gap: 0.5rem;
 }
 
 .goals .goal-head h3 {
@@ -1496,7 +1445,7 @@ tbody tr + tr :is(td, th) {
   flex-wrap: wrap;
   gap: 0.35rem;
   list-style: none;
-  margin: 0.2rem 0 0;
+  margin: 0.15rem 0 0;
   padding: 0;
 }
 
@@ -1512,12 +1461,8 @@ tbody tr + tr :is(td, th) {
   display: inline-block;
   font-size: 0.84rem;
   line-height: 1.35;
-  padding: 0.28rem 0.7rem;
+  padding: 0.26rem 0.6rem;
   text-decoration: none;
-}
-
-.prose .goals .goal-steps a {
-  background: var(--doc-inset-hover);
 }
 
 .goals .goal-steps a:hover,
@@ -1527,17 +1472,14 @@ tbody tr + tr :is(td, th) {
 }
 
 .goals-more {
-  margin: 1rem 0 0;
-  padding-inline: 0.25rem;
+  margin: 2rem 0 0;
 }
 
 @media (prefers-reduced-motion: no-preference) {
   .goals .goal-steps a,
   .paths-featured a,
   .hero-actions a,
-  .page-turn a,
-  .prose .lead-links a,
-  .prose .section-contents a {
+  .prose .lead-links a {
     transition-duration: 120ms;
     transition-property: color, background-color;
     transition-timing-function: ease-out;
@@ -1545,21 +1487,20 @@ tbody tr + tr :is(td, th) {
 }
 
 /* ------------------------------------------------------------------ *
- * Where to begin: one tile per part of the manual
+ * Where to begin: one entry per part of the manual
  * ------------------------------------------------------------------ */
 
 .paths {
   display: grid;
-  gap: var(--doc-gap);
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 22rem), 1fr));
+  gap: 2rem 2.5rem;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 18rem), 1fr));
   margin: 0;
 }
 
 .paths > div {
   align-content: start;
   display: grid;
-  gap: 0.5rem;
-  padding: 1.2rem 1.3rem 1.3rem;
+  gap: 0.4rem;
 }
 
 .paths dt {
@@ -1578,11 +1519,11 @@ tbody tr + tr :is(td, th) {
 }
 
 /* The section's name, larger than the question above it: it is where the
-   tile goes. */
+   entry goes. */
 .paths dd > a {
   color: var(--doc-ink);
   font-family: var(--uf-font-display);
-  font-size: 1.25rem;
+  font-size: 1.2rem;
   font-weight: 650;
   justify-self: start;
   letter-spacing: -0.02em;
@@ -1598,7 +1539,7 @@ tbody tr + tr :is(td, th) {
   flex-wrap: wrap;
   gap: 0.35rem;
   list-style: none;
-  margin: 0.6rem 0 0;
+  margin: 0.5rem 0 0;
   padding: 0;
 }
 
@@ -1676,52 +1617,31 @@ tbody tr + tr :is(td, th) {
   color: var(--doc-accent);
 }
 
-/* The section's pages, in reading order, as a grid of small tiles: the page's
-   title and the one line that says whether to open it. `.prose` is in the
-   selector because a list in the prose column is indented and spaced for
-   running text, and this one is a table of contents. */
+/* The section's pages, in reading order: the page's title and the one line
+   that says whether to open it, in columns, set apart by space. `.prose` is
+   in the selector because a list in the prose column is indented and spaced
+   for running text, and this one is a table of contents. */
 .prose .section-contents {
   display: grid;
-  gap: 0.5rem;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 15rem), 1fr));
+  gap: 1.1rem 2rem;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 16rem), 1fr));
   list-style: none;
-  margin: 1rem 0 2rem;
+  margin: 1.25rem 0 2rem;
   padding: 0;
 }
 
 .prose .section-contents li {
-  background: var(--doc-inset);
-  border-radius: var(--doc-radius-inner);
+  align-content: start;
   display: grid;
-  gap: 0.15rem;
+  gap: 0.1rem;
   margin: 0;
-  padding: 0.8rem 1rem 0.9rem;
-  position: relative;
-}
-
-.prose .section-contents li:hover {
-  background: var(--doc-inset-hover);
 }
 
 .prose .section-contents a {
-  color: var(--doc-ink);
   font-family: var(--uf-font-display);
   font-weight: 640;
   justify-self: start;
   letter-spacing: -0.015em;
-  text-decoration: none;
-}
-
-/* The whole tile follows the link. */
-.prose .section-contents a::after {
-  border-radius: inherit;
-  content: "";
-  inset: 0;
-  position: absolute;
-}
-
-.prose .section-contents li:hover a {
-  color: var(--doc-accent);
 }
 
 .prose .section-contents span {
@@ -1741,7 +1661,7 @@ tbody tr + tr :is(td, th) {
 
 .not-found ul {
   display: grid;
-  gap: 0.5rem;
+  gap: 0.9rem 2rem;
   grid-template-columns: repeat(auto-fill, minmax(min(100%, 18rem), 1fr));
   list-style: none;
   margin: 2rem 0 0;
@@ -1749,12 +1669,9 @@ tbody tr + tr :is(td, th) {
 }
 
 .not-found li {
-  background: var(--doc-inset);
-  border-radius: var(--doc-radius-inner);
   color: var(--doc-ink-muted);
   font-size: 0.9rem;
   line-height: 1.45;
-  padding: 0.75rem 1rem;
 }
 
 .not-found li a {
@@ -1897,20 +1814,13 @@ tbody tr + tr :is(td, th) {
   padding: 0;
 }
 
-/* One export, one inset tile. */
+/* One export, set apart from the next by space. */
 .api-entry {
-  background: var(--doc-inset);
-  border-radius: var(--doc-radius-inner);
-  margin-top: 1rem;
-  padding: 1rem 1.2rem 1.1rem;
+  margin-top: 2.5rem;
 }
 
 .api-entry > :last-child {
   margin-bottom: 0;
-}
-
-.api-entry pre {
-  background: var(--doc-code-ground);
 }
 
 /* The kind is the running head of an entry, as the eyebrow is of a page. */
@@ -1946,13 +1856,10 @@ tbody tr + tr :is(td, th) {
 
 .prose .api-bare li {
   align-items: baseline;
-  background: var(--doc-inset);
-  border-radius: var(--doc-radius-small);
   display: flex;
   flex-wrap: wrap;
   gap: 0.2rem 0.7rem;
   margin: 0;
-  padding: 0.4rem 0.75rem;
 }
 
 .api-bare li > code {
@@ -2040,7 +1947,7 @@ tbody tr + tr :is(td, th) {
     padding-block: 0.7rem;
   }
 
-  .tile-hero .lede {
+  .hero .lede {
     font-size: 1.08rem;
   }
 

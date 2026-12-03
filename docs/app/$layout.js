@@ -128,6 +128,12 @@ export component Layout(children: React.Node) {
 component Masthead() {
   const { pathname } = useRoute();
 
+  // The home page opens on its hero, with no bar above it; its own links go
+  // to the guide, the reference and the source.
+  if (pathname === "/") {
+    return null;
+  }
+
   return (
     <header className="masthead">
       <Link className="masthead-brand" to="/">
