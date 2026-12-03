@@ -104,6 +104,12 @@ export type FetchedFlight =
       /** The route the server answered for: a redirect's target, when there was one. */
       readonly url : string,
       readonly root: Promise<FlightRoot>,
+      /**
+       * Settles once the client components the payload names have loaded, so
+       * a synchronous commit does not suspend on one. Absent where nothing
+       * loads them: a fetch a test hands the router.
+       */
+      readonly modulesLoaded?: () => Promise<void>,
     |}
   | {|
       /**

@@ -84,6 +84,43 @@ function latestModule(url: string): ?ModuleNamespace {
   return registry.get(new URL(url, window.location.href).pathname);
 }
 
+/** The chunk loads a payload started that have not settled yet. */
+const loading: Set<Promise<void>> = new Set();
+
+/** Whether a chunk load started since `clientModulesLoaded` last answered. */
+let loadedSinceAsked = false;
+
+/**
+ * Settles once every client module the payloads read so far named has loaded,
+ * and React's client has been told so.
+ *
+ * A payload's root resolves before the client components inside it: React's
+ * client hands each reference to `parcelRequire.load`, gets a promise back
+ * even for a chunk this page already ran, and renders the reference as a lazy
+ * component until that promise settles. A navigation commits inside a view
+ * transition with `flushSync`, and a lazy component read in a synchronous
+ * render suspends to the nearest `<Suspense>` — for a layout's own client
+ * component, that is a boundary around the whole page, so the page went blank
+ * for a frame on every navigation. Waiting here first means the commit finds
+ * every component it needs already loaded.
+ *
+ * The wait ends with a task rather than a microtask: React learns a chunk has
+ * loaded from its own `then` on the loads, and a task runs only after every
+ * pending `then` has.
+ */
+async function clientModulesLoaded(): Promise<void> {
+  while (loading.size > 0) {
+    await Promise.allSettled([...loading]);
+  }
+  if (!loadedSinceAsked) {
+    return;
+  }
+  loadedSinceAsked = false;
+  await new Promise((resolve) => {
+    setTimeout(resolve, 0);
+  });
+}
+
 /**
  * Install the module hook React's Flight client resolves references through.
  *
@@ -121,9 +158,16 @@ export function installBrowserModules(): void {
     // A chunk the payload names, known only at run time and checked to be on
     // this origin above; Flow types only a literal specifier.
     // $FlowFixMe[unsupported-syntax]
-    return import(target.href).then((namespace: ModuleNamespace) => {
+    const load = import(target.href).then((namespace: ModuleNamespace) => {
       loaded.set(url, namespace);
     });
+    loading.add(load);
+    loadedSinceAsked = true;
+    const settled = () => {
+      loading.delete(load);
+    };
+    load.then(settled, settled);
+    return load;
   };
   parcelRequire.extendImportMap = (): void => {
     throw new Error("@uniflowed/router: a payload asked for an import map, which uf never writes");
@@ -293,9 +337,10 @@ export async function fetchFlight(
     return { kind: "document", url: document == null ? url : `${document}${landed.search}` };
   }
   return {
-    kind: "flight",
-    url : `${document}${landed.search}`,
-    root: createFromFetch(Promise.resolve(payload)),
+    kind         : "flight",
+    url          : `${document}${landed.search}`,
+    root         : createFromFetch(Promise.resolve(payload)),
+    modulesLoaded: clientModulesLoaded,
   };
 }
 

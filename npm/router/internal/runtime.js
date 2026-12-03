@@ -219,7 +219,8 @@ export { installStaleTime } from "./navigation-cache.js";
 // previous page up until it resolves. Its modules and its loader are already
 // finished by this point — `resolveMatch` awaited both — so what is left is a
 // component suspending on something else, and it degrades to the fallback the
-// project wrote for exactly that.
+// project wrote for exactly that. A payload's client components are awaited
+// the same way, through `modulesLoaded`, before its commit.
 //
 // # Why not React's `<ViewTransition>`
 //
@@ -1294,6 +1295,10 @@ component FlightRouter(flight: Promise<FlightRoot>, children: React.Node) {
       }
       const payload = fetched.root;
       const nextRoot = await payload;
+      // The commit below is synchronous, so a client component still loading
+      // would blank its whole boundary for a frame. See `clientModulesLoaded`
+      // in `./flight-browser.js`.
+      await fetched.modulesLoaded?.();
       // A payload another build rendered: a prerendered one, answered as a
       // file by a host that runs nothing and so refused nothing. Its tree names
       // that build's chunks, so it is not rendered here; the document is. See
@@ -1385,11 +1390,13 @@ component FlightRouter(flight: Promise<FlightRoot>, children: React.Node) {
           }
           const payload = fetched.root;
           payload.then(
-            (nextRoot) => {
+            async (nextRoot) => {
               if (fromAnotherDeployment(nextRoot.deployment)) {
                 window.location.reload();
                 return;
               }
+              // As for a click: see `clientModulesLoaded` in `./flight-browser.js`.
+              await fetched.modulesLoaded?.();
               withViewTransition(nextRoot.route.viewTransition, () => {
                 show(payload, nextRoot);
               });
