@@ -200,7 +200,7 @@ which was a different failure. The rules below are the middle.
 spectrum. The interface defaults take brand's type and spacing scales, but
 none of its colours or corners.
 
-The documentation site takes brand's type, its mark, and two of its
-colours: its mist, ink and slate with the hue taken out, so the site is
-grey, and its blue as the one accent. No gradients and no colour of its own;
-`docs/app/_design/site.css` says which token goes where.
+The documentation site takes brand's type, its mark, its mist, ink and
+slate with the hue taken out, so the site is grey, and the mark's gradient
+as its one accent, in three places only. It adds no colour of its own;
+`docs/app/_design/site.css` says which token goes where and why.

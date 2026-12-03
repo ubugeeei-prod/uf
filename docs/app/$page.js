@@ -6,7 +6,7 @@ import * as React from "@uniflowed/react";
 import { Link } from "@uniflowed/router";
 import type { Metadata } from "@uniflowed/router";
 
-import { Command, Eyebrow, GoalMap, Lede, ReaderPaths } from "./_design/parts.js";
+import { Command, Eyebrow, HomeGoals, Lede, ReaderPaths } from "./_design/parts.js";
 
 /**
  * The one page whose canonical URL is the site's own.
@@ -84,16 +84,11 @@ export default component Home() {
 
       <section className="tile">
         <h2>What you can do</h2>
-        <p>A goal, whether it works today, and the pages to read in order. Each step is a link.</p>
-        <GoalMap compact={true} />
+        <HomeGoals />
       </section>
 
       <section className="tile">
         <h2>Where to begin</h2>
-        <p>
-          Each part of the manual, the question it answers, and the pages most of its readers open
-          first.
-        </p>
         <ReaderPaths />
       </section>
     </div>

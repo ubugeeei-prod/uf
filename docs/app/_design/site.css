@@ -15,14 +15,24 @@
  *   - an *inset* tile sits inside a glass one: a flat tint, no blur, no
  *     shadow (`--doc-inset`). Glass inside glass only muddies the blur.
  *
- * No gradients, and one colour. The site is grey: the brand's mist and ink
- * (`--uf-color-mist-50`, `--uf-color-ink-900`) and its slate for secondary
- * text, with their hue taken out, mixed with each other or with transparency.
- * The one colour is the brand blue (`--uf-color-blue-500`), and it marks
- * only what can be acted on or is current: links, the open page, the primary
- * action, focus. A status is a word in a grey tag. Otherwise the only colour
- * on a page is content: a code sample's highlighting and the green and red a
- * reproduced terminal printed, from the brand's success and danger.
+ * Grey, and the brand's own gradient used sparingly. The neutrals are the
+ * brand's mist, ink and slate with their hue taken out. The colour is the
+ * logo's: `--doc-spectrum` is `--uf-gradient-mark` — cyan, blue, violet,
+ * magenta at the same stops and angle — interpolated in oklch so its middle
+ * does not go grey. It appears in three places and no others: the ring of
+ * the primary action, the name of the page being read (masthead, sidebar,
+ * outline), and the first of a section's most-read pages.
+ *
+ * Where the gradient is text, its four stops are set to one lightness
+ * (`--doc-spectrum-text`): dark enough to read on the light ground, light
+ * enough on the dark one. Only the hue moves along it, so it reads as one
+ * colour turning rather than a rainbow, and its contrast is the same from
+ * end to end. A link is that blue alone, at the same lightness — the brand
+ * blue at full chroma rather than mixed toward grey.
+ *
+ * No backgrounds are coloured. A status is a word in a grey tag. The only
+ * other colour on a page is content: a code sample's highlighting and the
+ * green and red a reproduced terminal printed.
  *
  * Light and dark are the same declarations: every colour is a `light-dark()`
  * pair, and `color-scheme` on the root picks one. `data-theme` (written by
@@ -60,16 +70,46 @@
     color-mix(in oklab, var(--doc-mist) 55%, var(--doc-night))
   );
 
-  /* The one colour: the brand blue, for what can be acted on and what is
-     current. Deepened toward ink on a light ground and lifted toward mist on
-     a dark one, so text in it can be read. */
-  --doc-accent: light-dark(
-    color-mix(in oklab, var(--uf-color-blue-500) 82%, var(--doc-night)),
-    color-mix(in oklab, var(--uf-color-blue-500) 72%, var(--doc-mist))
+  /* The logo's gradient, as the brand declares it, in oklch. */
+  --doc-spectrum: linear-gradient(
+    in oklch 135deg,
+    var(--uf-color-cyan-500) 0%,
+    var(--uf-color-blue-500) 38%,
+    var(--uf-color-violet-500) 72%,
+    var(--uf-color-magenta-500) 100%
   );
+
+  /* The same four hues at one lightness, for text. */
+  --doc-sp-cyan: light-dark(
+    oklch(from var(--uf-color-cyan-500) 0.52 c h),
+    oklch(from var(--uf-color-cyan-500) 0.82 c h)
+  );
+  --doc-sp-blue: light-dark(
+    oklch(from var(--uf-color-blue-500) 0.52 c h),
+    oklch(from var(--uf-color-blue-500) 0.8 c h)
+  );
+  --doc-sp-violet: light-dark(
+    oklch(from var(--uf-color-violet-500) 0.52 c h),
+    oklch(from var(--uf-color-violet-500) 0.8 c h)
+  );
+  --doc-sp-magenta: light-dark(
+    oklch(from var(--uf-color-magenta-500) 0.52 c h),
+    oklch(from var(--uf-color-magenta-500) 0.8 c h)
+  );
+  --doc-spectrum-text: linear-gradient(
+    in oklch 90deg,
+    var(--doc-sp-cyan) 0%,
+    var(--doc-sp-blue) 38%,
+    var(--doc-sp-violet) 72%,
+    var(--doc-sp-magenta) 100%
+  );
+
+  /* A link: the gradient's blue, alone. */
+  --doc-accent: var(--doc-sp-blue);
+  /* What is under the pointer or current is a grey tint, never a coloured one. */
   --doc-accent-soft: light-dark(
-    color-mix(in srgb, var(--uf-color-blue-500) 11%, transparent),
-    color-mix(in srgb, var(--uf-color-blue-500) 20%, transparent)
+    color-mix(in srgb, var(--doc-night) 7%, transparent),
+    color-mix(in srgb, var(--doc-mist) 10%, transparent)
   );
   --doc-on-accent: light-dark(var(--doc-mist), var(--doc-night));
 
@@ -116,7 +156,7 @@
     color-mix(in srgb, var(--doc-night) 4.5%, transparent),
     color-mix(in srgb, var(--doc-mist) 5%, transparent)
   );
-  --doc-selection: var(--doc-accent-soft);
+  --doc-selection: color-mix(in srgb, var(--uf-color-blue-500) 22%, transparent);
   --doc-shadow: 0 1px 1px
     light-dark(
       color-mix(in srgb, var(--doc-night) 4%, transparent),
@@ -375,9 +415,7 @@ strong {
 }
 
 .masthead-nav a[aria-current="page"] {
-  background: var(--doc-accent-soft);
-  color: var(--doc-accent);
-  font-weight: 600;
+  font-weight: 620;
 }
 
 .colophon {
@@ -611,10 +649,11 @@ strong {
   color: var(--doc-ink);
 }
 
+/* The open page: its name in the spectrum, as wide as the name, so the whole
+   of the gradient is on it. */
 .manual-nav a[aria-current="page"] {
-  background: var(--doc-accent-soft);
-  color: var(--doc-accent);
-  font-weight: 600;
+  font-weight: 640;
+  width: fit-content;
 }
 
 /* What is below the fold, said in words rather than faded into: a count,
@@ -720,8 +759,22 @@ strong {
 }
 
 .outline a[aria-current="location"] {
-  background: var(--doc-accent-soft);
-  color: var(--doc-accent);
+  font-weight: 600;
+  width: fit-content;
+}
+
+/* The three places the spectrum is text. The gradient is clipped to the
+   glyphs; the hover tint those links have elsewhere is left off them. */
+.masthead-nav a[aria-current="page"],
+.manual-nav a[aria-current="page"],
+.outline a[aria-current="location"],
+.prose .lead-links li:first-child strong {
+  -webkit-background-clip: text;
+  background-clip: text;
+  background-color: transparent;
+  background-image: var(--doc-spectrum-text);
+  color: transparent;
+  -webkit-text-fill-color: transparent;
 }
 
 /* ------------------------------------------------------------------ *
@@ -854,7 +907,7 @@ kbd {
 }
 
 .search-results [aria-selected="true"] .search-title {
-  color: var(--doc-accent);
+  color: var(--doc-ink);
 }
 
 .search-where {
@@ -928,7 +981,7 @@ kbd {
 
 /* A quotation or an aside: a tinted inset, not a stripe. */
 .prose blockquote {
-  background: var(--doc-accent-soft);
+  background: var(--doc-inset);
   border-radius: var(--doc-radius-inner);
   color: var(--doc-ink-muted);
   margin-inline: 0;
@@ -1318,6 +1371,7 @@ tbody tr + tr :is(td, th) {
 .hero-actions a {
   align-items: center;
   background: var(--doc-inset);
+  border: 2px solid transparent;
   border-radius: var(--doc-radius-small);
   color: var(--doc-ink);
   display: inline-flex;
@@ -1332,13 +1386,21 @@ tbody tr + tr :is(td, th) {
   background: var(--doc-inset-hover);
 }
 
-.hero-actions .hero-primary {
-  background: var(--doc-accent);
+/* The primary action: an ink button inside a ring of the logo's gradient.
+   The ring is the gradient drawn under the border, with the ink painted over
+   it inside the padding box. */
+.hero-actions .hero-primary,
+.hero-actions .hero-primary:hover {
+  background:
+    linear-gradient(var(--doc-ink), var(--doc-ink)) padding-box,
+    var(--doc-spectrum) border-box;
   color: var(--doc-on-accent);
 }
 
 .hero-actions .hero-primary:hover {
-  background: color-mix(in oklab, var(--doc-accent) 85%, var(--doc-ink));
+  background:
+    linear-gradient(var(--doc-ink-muted), var(--doc-ink-muted)) padding-box,
+    var(--doc-spectrum) border-box;
 }
 
 /* The one thing a visitor must know before trying anything, as a sentence
@@ -1453,8 +1515,7 @@ tbody tr + tr :is(td, th) {
   margin: 0;
 }
 
-.goals .goal-steps a,
-.paths-featured a {
+.goals .goal-steps a {
   background: var(--doc-inset);
   border-radius: var(--doc-radius-small);
   color: var(--doc-ink);
@@ -1465,19 +1526,12 @@ tbody tr + tr :is(td, th) {
   text-decoration: none;
 }
 
-.goals .goal-steps a:hover,
-.paths-featured a:hover {
-  background: var(--doc-accent-soft);
-  color: var(--doc-accent);
-}
-
-.goals-more {
-  margin: 2rem 0 0;
+.goals .goal-steps a:hover {
+  background: var(--doc-inset-hover);
 }
 
 @media (prefers-reduced-motion: no-preference) {
   .goals .goal-steps a,
-  .paths-featured a,
   .hero-actions a,
   .prose .lead-links a {
     transition-duration: 120ms;
@@ -1487,64 +1541,57 @@ tbody tr + tr :is(td, th) {
 }
 
 /* ------------------------------------------------------------------ *
- * Where to begin: one entry per part of the manual
+ * The home page's two lists: a name and one line, in columns
  * ------------------------------------------------------------------ */
 
-.paths {
+.home .tile > h2 + .home-list {
+  margin-top: 1.5rem;
+}
+
+.home-list {
   display: grid;
-  gap: 2rem 2.5rem;
+  gap: 1.6rem 2.5rem;
   grid-template-columns: repeat(auto-fill, minmax(min(100%, 18rem), 1fr));
-  margin: 0;
-}
-
-.paths > div {
-  align-content: start;
-  display: grid;
-  gap: 0.4rem;
-}
-
-.paths dt {
-  color: var(--doc-ink-muted);
-  font-size: 0.88rem;
-  line-height: 1.45;
-}
-
-.paths dd {
-  color: var(--doc-ink-muted);
-  display: grid;
-  font-size: 0.95rem;
-  gap: 0.25rem;
-  line-height: 1.5;
-  margin: 0;
-}
-
-/* The section's name, larger than the question above it: it is where the
-   entry goes. */
-.paths dd > a {
-  color: var(--doc-ink);
-  font-family: var(--uf-font-display);
-  font-size: 1.2rem;
-  font-weight: 650;
-  justify-self: start;
-  letter-spacing: -0.02em;
-  text-decoration: none;
-}
-
-.paths dd > a:hover {
-  color: var(--doc-accent);
-}
-
-.paths-featured {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.35rem;
   list-style: none;
-  margin: 0.5rem 0 0;
+  margin: 0;
   padding: 0;
 }
 
-.paths-featured li {
+.home-list li {
+  align-content: start;
+  display: grid;
+  gap: 0.2rem;
   margin: 0;
+}
+
+.home-list a {
+  color: var(--doc-ink);
+  font-family: var(--uf-font-display);
+  font-size: 1.08rem;
+  font-weight: 640;
+  justify-self: start;
+  letter-spacing: -0.015em;
+  text-decoration: none;
+}
+
+.home-list a:hover {
+  color: var(--doc-accent);
+}
+
+.home-list span {
+  color: var(--doc-ink-muted);
+  font-size: 0.92rem;
+  line-height: 1.5;
+}
+
+.home-list .home-list-status {
+  color: var(--doc-ink-faint);
+  font-size: 0.78rem;
+  font-weight: 600;
+}
+
+.home-more {
+  margin: 1.75rem 0 0;
 }
 
 /* ------------------------------------------------------------------ *
@@ -1583,7 +1630,6 @@ tbody tr + tr :is(td, th) {
 }
 
 .prose .lead-links li:first-child a {
-  background: var(--doc-accent-soft);
   padding-block: 1.25rem 1.35rem;
 }
 
@@ -1596,8 +1642,8 @@ tbody tr + tr :is(td, th) {
 }
 
 .prose .lead-links li:first-child strong {
-  color: var(--doc-accent);
   font-size: 1.3rem;
+  justify-self: start;
 }
 
 .prose .lead-links a > span {
@@ -1607,10 +1653,6 @@ tbody tr + tr :is(td, th) {
 
 .prose .lead-links a:hover {
   background: var(--doc-inset-hover);
-}
-
-.prose .lead-links li:first-child a:hover {
-  background: color-mix(in srgb, var(--doc-accent) 18%, transparent);
 }
 
 .prose .lead-links a:hover strong {
