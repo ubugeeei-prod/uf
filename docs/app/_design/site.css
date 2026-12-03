@@ -15,24 +15,19 @@
  *   - an *inset* tile sits inside a glass one: a flat tint, no blur, no
  *     shadow (`--doc-inset`). Glass inside glass only muddies the blur.
  *
- * Grey, and the brand's own gradient used sparingly. The neutrals are the
- * brand's mist, ink and slate with their hue taken out. The colour is the
- * logo's: `--doc-spectrum` is `--uf-gradient-mark` — cyan, blue, violet,
- * magenta at the same stops and angle — interpolated in oklch so its middle
- * does not go grey. It appears in three places and no others: the ring of
- * the primary action, the name of the page being read (masthead, sidebar,
- * outline), and the first of a section's most-read pages.
+ * Grey, and one blue. The neutrals are the brand's mist, ink and slate with
+ * their hue taken out. A link is the brand blue at one fixed lightness —
+ * full chroma, not mixed toward grey — so it reads on either ground. What is
+ * current or under the pointer is a grey tint, never a coloured one.
  *
- * Where the gradient is text, its four stops are set to one lightness
- * (`--doc-spectrum-text`): dark enough to read on the light ground, light
- * enough on the dark one. Only the hue moves along it, so it reads as one
- * colour turning rather than a rainbow, and its contrast is the same from
- * end to end. A link is that blue alone, at the same lightness — the brand
- * blue at full chroma rather than mixed toward grey.
+ * The logo's gradient (`--doc-spectrum`, which is `--uf-gradient-mark` in
+ * oklch) appears once on the site outside the mark itself: the ring of the
+ * home page's primary action, beside the mark it belongs to. Nowhere in the
+ * manual.
  *
- * No backgrounds are coloured. A status is a word in a grey tag. The only
- * other colour on a page is content: a code sample's highlighting and the
- * green and red a reproduced terminal printed.
+ * A status is a word in a grey tag. The only other colour on a page is
+ * content: a code sample's highlighting and the green and red a reproduced
+ * terminal printed.
  *
  * Light and dark are the same declarations: every colour is a `light-dark()`
  * pair, and `color-scheme` on the root picks one. `data-theme` (written by
@@ -79,32 +74,11 @@
     var(--uf-color-magenta-500) 100%
   );
 
-  /* The same four hues at one lightness, for text. */
-  --doc-sp-cyan: light-dark(
-    oklch(from var(--uf-color-cyan-500) 0.52 c h),
-    oklch(from var(--uf-color-cyan-500) 0.82 c h)
-  );
+  /* A link: the brand blue at one fixed lightness. */
   --doc-sp-blue: light-dark(
     oklch(from var(--uf-color-blue-500) 0.52 c h),
     oklch(from var(--uf-color-blue-500) 0.8 c h)
   );
-  --doc-sp-violet: light-dark(
-    oklch(from var(--uf-color-violet-500) 0.52 c h),
-    oklch(from var(--uf-color-violet-500) 0.8 c h)
-  );
-  --doc-sp-magenta: light-dark(
-    oklch(from var(--uf-color-magenta-500) 0.52 c h),
-    oklch(from var(--uf-color-magenta-500) 0.8 c h)
-  );
-  --doc-spectrum-text: linear-gradient(
-    in oklch 90deg,
-    var(--doc-sp-cyan) 0%,
-    var(--doc-sp-blue) 38%,
-    var(--doc-sp-violet) 72%,
-    var(--doc-sp-magenta) 100%
-  );
-
-  /* A link: the gradient's blue, alone. */
   --doc-accent: var(--doc-sp-blue);
   /* What is under the pointer or current is a grey tint, never a coloured one. */
   --doc-accent-soft: light-dark(
@@ -415,6 +389,8 @@ strong {
 }
 
 .masthead-nav a[aria-current="page"] {
+  background: var(--doc-accent-soft);
+  color: var(--doc-ink);
   font-weight: 620;
 }
 
@@ -649,11 +625,11 @@ strong {
   color: var(--doc-ink);
 }
 
-/* The open page: its name in the spectrum, as wide as the name, so the whole
-   of the gradient is on it. */
+/* The open page: ink, in a grey tint. */
 .manual-nav a[aria-current="page"] {
-  font-weight: 640;
-  width: fit-content;
+  background: var(--doc-accent-soft);
+  color: var(--doc-ink);
+  font-weight: 620;
 }
 
 /* What is below the fold, said in words rather than faded into: a count,
@@ -759,22 +735,8 @@ strong {
 }
 
 .outline a[aria-current="location"] {
+  color: var(--doc-ink);
   font-weight: 600;
-  width: fit-content;
-}
-
-/* The three places the spectrum is text. The gradient is clipped to the
-   glyphs; the hover tint those links have elsewhere is left off them. */
-.masthead-nav a[aria-current="page"],
-.manual-nav a[aria-current="page"],
-.outline a[aria-current="location"],
-.prose .lead-links li:first-child strong {
-  -webkit-background-clip: text;
-  background-clip: text;
-  background-color: transparent;
-  background-image: var(--doc-spectrum-text);
-  color: transparent;
-  -webkit-text-fill-color: transparent;
 }
 
 /* ------------------------------------------------------------------ *
