@@ -254,6 +254,62 @@ describe("retries", () => {
   });
 });
 
+describe("a caller's signal", () => {
+  /** A `fetch` that never answers, and rejects when its signal aborts. */
+  function hanging() {
+    const calls: Array<RequestInfo> = [];
+    const impl = (url: RequestInfo, init?: RequestOptions): Promise<Response> => {
+      calls.push(url);
+      return new Promise((resolve, reject) => {
+        const signal = init?.signal;
+        signal?.addEventListener("abort", () => reject(signal.reason));
+      });
+    };
+    impl.calls = calls;
+    return impl;
+  }
+
+  it("does not send a request whose signal has already aborted", async () => {
+    const impl = scripted([json({ ok: true })]);
+    const client = createFetch({ fetch: impl });
+    const controller = new AbortController();
+    controller.abort(new Error("left the page"));
+
+    await expect(client.request("/x", { signal: controller.signal })).rejects.toThrow(
+      "left the page",
+    );
+    expect(impl.calls.length).toBe(0);
+  });
+
+  it("does not retry a request the caller aborted", async () => {
+    const impl = hanging();
+    const client = createFetch({ fetch: impl, timeout: 50, retries: 2, retryDelay: 1 });
+    const controller = new AbortController();
+    const pending = client.request<mixed>("/x", { signal: controller.signal });
+    controller.abort(new Error("left the page"));
+
+    await expect(pending).rejects.toThrow("left the page");
+    expect(impl.calls.length).toBe(1);
+  });
+
+  it("does not send the next attempt when the abort lands between two", async () => {
+    const controller = new AbortController();
+    const impl = scripted([
+      () => {
+        setTimeout(() => controller.abort(new Error("left the page")), 1);
+        return json({}, 503);
+      },
+      json({ ok: true }),
+    ]);
+    const client = createFetch({ fetch: impl, retries: 2, retryDelay: 30 });
+
+    await expect(client.request("/x", { signal: controller.signal })).rejects.toThrow(
+      "left the page",
+    );
+    expect(impl.calls.length).toBe(1);
+  });
+});
+
 describe("QUERY", () => {
   it("sends the body the URL could not hold", async () => {
     const impl = scripted([json({ hits: 0 })]);
