@@ -1634,6 +1634,25 @@ describe("tar", () => {
     expect(() => new TarReader(b(1, 2, 3))).toThrow("truncated header");
     expect(() => new TarReader(new Uint8Array(512))).toThrow("end blocks");
   });
+
+  it("splits a long directory path before its last name, not at its trailing slash", () => {
+    const parent = "p".repeat(60);
+    const long = `${parent}/${"d".repeat(60)}/`;
+    const writer = new TarWriter();
+    writer.add(long, b(), { kind: "directory" });
+    writer.add(`${long}file.txt`, fromUtf8("inside"));
+
+    const reader = new TarReader(writer.bytes());
+
+    expect(reader.entries().map((entry) => [entry.path, entry.kind])).toEqual([
+      [long, "directory"],
+      [`${long}file.txt`, "file"],
+    ]);
+    // One name longer than the header's 100-byte field has no split to use.
+    const unsplittable = new TarWriter();
+    unsplittable.add(`${"d".repeat(101)}/`, b(), { kind: "directory" });
+    expect(() => unsplittable.bytes()).toThrow("cannot fit");
+  });
 });
 
 describe("slices", () => {

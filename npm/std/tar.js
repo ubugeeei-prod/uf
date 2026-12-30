@@ -168,7 +168,10 @@ function splitPath(path: string): [string, string] {
     throw new Error(`@uniflowed/std/tar: path is too long: ${JSON.stringify(path)}`);
   }
   const parts = path.split("/");
-  for (let index = parts.length - 1; index > 0; index -= 1) {
+  // A directory's trailing slash leaves an empty last part. Splitting there would
+  // write an empty name, which `readPath` refuses.
+  const last = path.endsWith("/") ? parts.length - 2 : parts.length - 1;
+  for (let index = last; index > 0; index -= 1) {
     const prefix = parts.slice(0, index).join("/");
     const name = parts.slice(index).join("/");
     if (ENCODER.encode(prefix).length <= 155 && ENCODER.encode(name).length <= 100) {
