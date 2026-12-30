@@ -109,9 +109,14 @@ function isInstalled(path) {
   return path.includes("/node_modules/") || path.includes("\\node_modules\\");
 }
 
-/** Whether `path` is `directory` or somewhere under it. */
-function isInside(path, directory) {
-  return (
-    path === directory || path.startsWith(directory.endsWith("/") ? directory : `${directory}/`)
-  );
+/**
+ * Whether `path` is `directory` or somewhere under it.
+ *
+ * By either separator, as in [`isInstalled`]: both arguments are native paths,
+ * and on Windows those are written with backslashes.
+ */
+export function isInside(path, directory) {
+  if (path === directory) return true;
+  if (!path.startsWith(directory)) return false;
+  return /[\\/]$/.test(directory) || /^[\\/]/.test(path.slice(directory.length));
 }
