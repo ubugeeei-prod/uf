@@ -7,7 +7,7 @@
 
 import { afterEach, beforeEach, describe, expect, it } from "@uniflowed/test";
 
-import { FILE_SCOPE, fileScoped } from "./internal/file-scope.js";
+import { FILE_SCOPE, fileScoped, isInside } from "./internal/file-scope.js";
 
 const TEST = "file:///p/app/cart.test.js?uf-run=7";
 
@@ -67,6 +67,15 @@ describe("a test file's own copy of the project's modules", () => {
     expect(fileScoped(TEST, "file:///p/npm/testing/index.js", true)).toBe(
       "file:///p/npm/testing/index.js?uf-file=7",
     );
+  });
+
+  it("knows the runner's directory by either separator", () => {
+    // What `fileURLToPath` and `realpathSync` answer on Windows. Missing it there
+    // gave each test file a runner of its own, and no test registered.
+    expect(isInside("D:\\p\\npm\\test\\index.js", "D:\\p\\npm\\test")).toBe(true);
+    expect(isInside("D:\\p\\npm\\testing\\index.js", "D:\\p\\npm\\test")).toBe(false);
+    expect(isInside("/p/npm/test/index.js", "/p/npm/test")).toBe(true);
+    expect(isInside("/p/npm/testing/index.js", "/p/npm/test")).toBe(false);
   });
 
   it("leaves alone what a shared module or the worker imports", () => {
