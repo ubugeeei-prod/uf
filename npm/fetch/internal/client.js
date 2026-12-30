@@ -267,8 +267,9 @@ async function sendUntraced(
 
     // A method that may have been applied is not retried, however retriable
     // the failure looks: a POST that timed out may have succeeded, and sending
-    // it again is how an order is placed twice.
-    if (!failure.retriable || !IDEMPOTENT.has(method)) {
+    // it again is how an order is placed twice. Nor is one the caller aborted:
+    // nobody is waiting for the answer.
+    if (!failure.retriable || !IDEMPOTENT.has(method) || options.signal?.aborted === true) {
       throw failure;
     }
   }
@@ -333,9 +334,14 @@ async function withTimeout(
   external: AbortSignal | void,
   url     : string,
 ): Promise<Response> {
+  // A signal that has already aborted never fires its event again, so listening
+  // for one would send the request anyway.
+  if (external?.aborted === true) {
+    throw external.reason;
+  }
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), millis);
-  const forward = () => controller.abort();
+  const forward = () => controller.abort(external?.reason);
   external?.addEventListener("abort", forward);
 
   try {
